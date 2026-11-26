@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webia USB setup</title>
+<meta name="description" content="How to put Webia on a USB stick: format it, copy Webia on, double-click start, pick a model. Runs AI in the browser on any Mac, Windows or Linux computer.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/webia.css">
+<style>
+  .guide { width: min(760px, 100%); margin: 0 auto; padding: 8px 16px 48px; line-height: 1.65; }
+  .guide h1 { font-size: 1.6rem; margin: 0.5rem 0 0.25rem; }
+  .guide h2 { font-size: 1.15rem; margin: 2rem 0 0.5rem; }
+  .guide ol.steps { counter-reset: step; list-style: none; padding: 0; }
+  .guide ol.steps > li { counter-increment: step; position: relative; padding: 0 0 1.25rem 3rem; }
+  .guide ol.steps > li::before {
+    content: counter(step); position: absolute; left: 0; top: 0; width: 2rem; height: 2rem; border-radius: 50%;
+    display: grid; place-items: center; background: var(--accent-soft); border: 1px solid var(--accent); font-weight: 600;
+  }
+  .guide ol.steps h3 { margin: 0.15rem 0 0.35rem; font-size: 1rem; }
+  .guide ul { padding-left: 1.25rem; }
+  .guide table { border-collapse: collapse; width: 100%; font-size: 0.925rem; margin: 0.5rem 0; }
+  .guide th, .guide td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .tree { background: var(--soft); border-radius: 8px; padding: 0.75rem 1rem; font: 0.875rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-x: auto; }
+  .kit { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 12px; margin: 1rem 0; }
+  .tabs { display: flex; gap: 6px; margin: 0.5rem 0; }
+  .tabs button { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 0.2rem 0.8rem; font-size: 0.9rem; }
+  .tabs button[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); }
+  [data-os] { display: none; }
+  .os-mac [data-os~="mac"], .os-windows [data-os~="windows"], .os-linux [data-os~="linux"] { display: block; }
+  .os-mac span[data-os~="mac"], .os-windows span[data-os~="windows"], .os-linux span[data-os~="linux"] { display: inline; }
+</style>
+</head>
+<body class="talking os-mac">
+<header class="top">
+  <a class="brand" href="./" aria-label="Back to Webia"><img src="img/logo.svg" alt="" width="84" height="30"></a>
+  <nav class="top-links"><a class="link" href="./">Back to Webia</a></nav>
+</header>
+
+<main class="guide">
+  <h1>Put Webia on a USB stick</h1>
+  <p>Webia runs AI models inside your browser. A USB stick keeps Webia and your models together, so you can plug it into any Mac, Windows or Linux computer, double-click one file and carry on. Nothing gets installed on the computer, and nothing you type leaves it.</p>
+
+  <div class="kit" id="kit">
+    <span>Webia is running from a USB stick right now. You can copy it to another stick:</span>
+    <a class="button primary" href="api/kit.zip" download>Download the USB kit (webia-usb.zip)</a>
+  </div>
+  <div class="kit" id="kit-missing" hidden>
+    <span>Get the kit, <code>webia-usb.zip</code>, from whoever gave you Webia, or from a stick that already has Webia on it: start Webia there and use the download button on this page.</span>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Your computer">
+    <button type="button" role="tab" data-pick="mac" aria-selected="true">Mac</button>
+    <button type="button" role="tab" data-pick="windows" aria-selected="false">Windows</button>
+    <button type="button" role="tab" data-pick="linux" aria-selected="false">Linux</button>
+  </div>
+
+  <ol class="steps">
+    <li>
+      <h3>Pick a stick</h3>
+      <p>8 GB is enough for chat and speech. Picture making needs about 3 GB more per model, so 32 GB or more is comfortable. A USB 3 stick loads models a lot faster than a USB 2 one.</p>
+    </li>
+    <li>
+      <h3>Format it as exFAT</h3>
+      <p>exFAT works on Mac, Windows and Linux and holds files bigger than 4 GB. <strong>Formatting erases everything on the stick.</strong></p>
+      <p data-os="mac">Open <em>Disk Utility</em>, choose the stick in the sidebar, click <em>Erase</em>, pick <em>ExFAT</em> as the format and name it <code>WEBIA</code>.</p>
+      <p data-os="windows">Open <em>File Explorer</em>, right-click the stick, choose <em>Format…</em>, pick <em>exFAT</em> and click <em>Start</em>.</p>
+      <p data-os="linux">Open <em>Disks</em> (GNOME) or <em>KDE Partition Manager</em>, select the stick, format it with an <em>exFAT</em> partition. From a terminal: <code>sudo mkfs.exfat -n WEBIA /dev/sdX1</code> (check the device name first).</p>
+    </li>
+    <li>
+      <h3>Copy Webia onto it</h3>
+      <p>Unzip <code>webia-usb.zip</code> and copy the <code>WEBIA</code> folder onto the stick. It looks like this:</p>
+      <pre class="tree">WEBIA/
+  start.command      Mac: double-click
+  start.bat          Windows: double-click
+  start.sh           Linux: run in a terminal
+  webia/             the website
+  bin/               the small program that serves it
+  models/            your models go here</pre>
+    </li>
+    <li>
+      <h3>Start Webia</h3>
+      <div data-os="mac">
+        <p>Double-click <code>start.command</code> in the WEBIA folder. A Terminal window opens and Webia opens in your browser.</p>
+        <p>The first time, macOS may say the file is from an unidentified developer. Then right-click <code>start.command</code>, choose <em>Open</em>, and confirm with <em>Open</em>. macOS remembers that.</p>
+      </div>
+      <div data-os="windows">
+        <p>Double-click <code>start.bat</code> in the WEBIA folder. A black window opens and Webia opens in your browser.</p>
+        <p>Windows SmartScreen may warn about an unknown program the first time. Click <em>More info</em>, then <em>Run anyway</em>. If Windows Firewall asks, you can say no: Webia only talks to your own computer.</p>
+      </div>
+      <div data-os="linux">
+        <p>Open a terminal in the WEBIA folder and run <code>sh start.sh</code>. Webia opens in your browser. If it doesn't, open <code>http://localhost:7377</code> yourself.</p>
+      </div>
+      <p>Leave that window open while you use Webia. Closing it stops Webia.</p>
+    </li>
+    <li>
+      <h3>Get a model</h3>
+      <p>Click <em>Models</em> at the top and download one. They are saved straight onto the stick. A good first pick is <strong>Qwen3.5 0.8B</strong> (679 MB): it chats and can look at pictures. You can also paste a model link from Hugging Face, ModelScope, GitHub or GitLab into the box.</p>
+    </li>
+    <li>
+      <h3>Use it anywhere</h3>
+      <p>On another computer, plug the stick in and start Webia the same way. Your models are already there. The models run on that computer's graphics chip (WebGPU) when the browser offers it, and on its processor otherwise.</p>
+    </li>
+    <li>
+      <h3>Unplug safely</h3>
+      <p>Close the Webia window first, then eject the stick (<span data-os="mac">drag it to the Bin, or click the eject button in Finder</span><span data-os="windows">use <em>Safely Remove Hardware</em> in the taskbar</span><span data-os="linux">click the eject button in your file manager</span>). Pulling it out during a download can leave a half-written model, which Webia then shows as incomplete.</p>
+    </li>
+  </ol>
+
+  <h2>Without starting anything</h2>
+  <p>You can also open Webia in a browser some other way and point it at the stick: <em>Models → Use my USB stick…</em>, then pick the <code>WEBIA/models</code> folder. Webia reads the models straight from the stick. Chrome and Edge can save new downloads onto the stick that way too. Other browsers save new downloads inside the browser.</p>
+
+  <h2>Which browser</h2>
+  <table>
+    <thead><tr><th>Browser</th><th>Runs models on</th></tr></thead>
+    <tbody>
+      <tr><td>Chrome, Edge (version 113 or newer)</td><td>Graphics chip (WebGPU), or processor</td></tr>
+      <tr><td>Safari 26 or newer</td><td>Graphics chip (WebGPU), or processor</td></tr>
+      <tr><td>Firefox</td><td>Processor. WebGPU exists in recent Firefox, but llama.cpp runs faster on its processor, so Webia uses that</td></tr>
+      <tr><td>Brave</td><td>Same as Chrome. Picking a folder to save into is switched off by default in Brave</td></tr>
+      <tr><td>Older browsers</td><td>Processor, with models up to about 2 GB</td></tr>
+    </tbody>
+  </table>
+  <p>Making pictures needs WebGPU. Chat, speech and voice also work on the processor, just slower. You can choose in the menu at the top right of Webia (Auto, WebGPU or CPU).</p>
+
+  <h2 id="licence">Licence</h2>
+  <p>Webia is free and open source under the MIT licence, © Lucas Van De Weerd. It uses <a href="https://github.com/ngxson/wllama">wllama</a> and <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a> (MIT), <a href="https://github.com/microsoft/onnxruntime">ONNX Runtime Web</a> (MIT) and <a href="https://github.com/huggingface/transformers.js">transformers.js</a> (Apache-2.0). Each model has its own licence, shown next to it in Webia; some (SD-Turbo, MusicGen) are for non-commercial use only.</p>
+</main>
+
+<script>
+  // Show the kit button only when webia-serve is there to build the zip.
+  fetch('api/info', {cache: 'no-store'}).then((r) => {
+    if (!r.ok || !r.headers.get('X-Webia')) throw new Error()
+  }).catch(() => {
+    document.getElementById('kit').hidden = true
+    document.getElementById('kit-missing').hidden = false
+  })
+  const ua = navigator.userAgent
+  const pick = (os) => {
+    document.body.classList.remove('os-mac', 'os-windows', 'os-linux')
+    document.body.classList.add(`os-${os}`)
+    for (const b of document.querySelectorAll('[data-pick]')) b.setAttribute('aria-selected', String(b.dataset.pick === os))
+  }
+  pick(/Windows/.test(ua) ? 'windows' : /Linux|X11|CrOS/.test(ua) && !/Android/.test(ua) ? 'linux' : 'mac')
+  for (const b of document.querySelectorAll('[data-pick]')) b.addEventListener('click', () => pick(b.dataset.pick))
+</script>
+</body>
+</html>

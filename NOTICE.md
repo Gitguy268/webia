@@ -1,0 +1,44 @@
+# Notice
+
+Webia is MIT licensed (see `LICENSE`). It ships the following third-party code, each under its own licence. The licence texts are next to the files in `webia/vendor/`.
+
+| Component | Version | Licence | Where | What it does |
+|---|---|---|---|---|
+| [wllama](https://github.com/ngxson/wllama) | 3.13.0 (`@wllama/wllama`, `@wllama/wllama-compat`) | MIT | `webia/vendor/wllama/` | llama.cpp for the browser: chat, pictures in, speech to text, text to speech |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) (inside wllama's wasm) | as built by wllama 3.13.0 | MIT | `webia/vendor/wllama/*.wasm` | the model runtime |
+| [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | 1.22.0-dev.20250409-89f8206ba4 | MIT | `webia/vendor/ai/ort*` | runs SD-Turbo and MusicGen |
+| [transformers.js](https://github.com/huggingface/transformers.js) | 3.8.1, bundled with esbuild | Apache-2.0 | `webia/vendor/ai/transformers.js` | MusicGen pipeline and tokenizer |
+
+One local change: in `webia/vendor/wllama/wllama.js` the worker thread pool is created with `2 * threads + 4` workers instead of `threads`, so the extra threads that llama.cpp's image and audio encoders start always find a worker (otherwise the request hangs). Re-apply it after updating wllama.
+
+`webia/lib/sha256.js` and `webia/lib/gguf.js` come from my own [textarea](https://github.com/Gitguy268/textarea) project (MIT). `webia/lib/engines/clip.js` is a new implementation of CLIP's byte-pair tokenizer, checked token for token against transformers.js.
+
+## Ideas from other projects
+
+Nothing below is copied; the ideas are credited.
+
+- [techjarves/Portable-Local-Studio](https://github.com/techjarves/Portable-Local-Studio) (MIT): one portable folder for chat, speech, voice and pictures, a model manager that takes pasted links, a starter list of known-good models.
+- My own [USB LLMS](https://github.com/Gitguy268/usb-llms) and [LvW-harness](https://github.com/Gitguy268/LvW-harness) (MIT): the model link syntax (`hf:owner/repo:Q4_K_M`), resumable checked downloads, the exFAT drive layout.
+- Microsoft's [onnxruntime-inference-examples SD-Turbo demo](https://github.com/microsoft/onnxruntime-inference-examples) (MIT): the one-step SD-Turbo pipeline and its constants.
+
+## Left out on purpose
+
+- Kokoro TTS through `kokoro-js` was planned, but its `phonemizer` dependency bundles eSpeak NG, which is GPL-3.0. Speech output uses llama.cpp voice models instead.
+- No video model ships: the one browser candidate found (Wan2.2 5B on the Karume runtime) was tried; see the README for the result.
+
+## Models
+
+Models are not part of Webia and are downloaded by the person using it, from the model's own page. Each keeps its own licence, which Webia shows next to it. The ready-to-download list:
+
+| Model | Licence |
+|---|---|
+| SmolLM2 135M (bartowski GGUF) | Apache-2.0 |
+| Qwen3.5 0.8B (ggml-org GGUF) | Apache-2.0 |
+| SmolVLM 256M (ggml-org GGUF) | Apache-2.0 |
+| Qwen3-ASR 0.6B (ggml-org GGUF) | Apache-2.0 |
+| LFM3-Omni 2B (ggml-org GGUF) | LFM Open License v1.0 (free below $10M yearly revenue) |
+| Qwen3-TTS 1.7B Base (ggml-org GGUF) | Apache-2.0 |
+| SD-Turbo (schmuell/sd-turbo-ort-web) | Stability AI non-commercial research licence |
+| MusicGen small (Xenova ONNX) | CC-BY-NC-4.0, non-commercial |
+
+The logo and icon in `webia/img/` are original to this project and MIT licensed with it.

@@ -1,0 +1,28 @@
+name: Bug report
+description: Something doesn't work as described
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Which mode (Chat, Hear, Speak, Image, Music), which model, and what you typed or added.
+    validations:
+      required: true
+  - type: textarea
+    id: device
+    attributes:
+      label: "Models → This device"
+      description: Copy the lines shown there (browser, WebGPU, threads, llama.cpp build, running from).
+      render: text
+  - type: input
+    id: system
+    attributes:
+      label: Computer and browser
+      placeholder: MacBook Air M4, Safari 26.2, started from the stick
