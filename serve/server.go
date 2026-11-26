@@ -239,6 +239,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request) {
 		"server":  "webia-serve",
 		"version": version,
 		"models":  s.models,
+		"root":    s.root,
 		"free":    free,
 	})
 }

@@ -5,6 +5,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -43,7 +44,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	ln, url, err := listen(*port)
+	ln, url, err := listen(*port, srv.root)
 	if errors.Is(err, errAlreadyRunning) {
 		fmt.Println("Webia is already running at", url)
 		if !*noOpen {
@@ -73,7 +74,7 @@ var errAlreadyRunning = errors.New("already running")
 
 // listen binds 127.0.0.1 on the port, or the next free one. If Webia already
 // answers on the port, it says so, so a second double-click just reopens the page.
-func listen(port int) (net.Listener, string, error) {
+func listen(port int, root string) (net.Listener, string, error) {
 	for p := port; p < port+10; p++ {
 		addr := "127.0.0.1:" + strconv.Itoa(p)
 		url := "http://localhost:" + strconv.Itoa(p) + "/"
@@ -81,21 +82,29 @@ func listen(port int) (net.Listener, string, error) {
 		if err == nil {
 			return ln, url, nil
 		}
-		if isWebia(url) {
+		// The same stick already running: reopen its page. Another stick: use the next port.
+		if isWebia(url, root) {
 			return nil, url, errAlreadyRunning
 		}
 	}
 	return nil, "", fmt.Errorf("ports %d to %d are all in use", port, port+9)
 }
 
-func isWebia(url string) bool {
+func isWebia(url, root string) bool {
 	c := http.Client{Timeout: 2 * time.Second}
 	resp, err := c.Get(url + "api/info")
 	if err != nil {
 		return false
 	}
 	defer resp.Body.Close()
-	return resp.StatusCode == http.StatusOK && resp.Header.Get("X-Webia") != ""
+	if resp.StatusCode != http.StatusOK || resp.Header.Get("X-Webia") == "" {
+		return false
+	}
+	var info struct {
+		Root string `json:"root"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&info)
+	return info.Root == root
 }
 
 // defaultRoot is the folder above the bin/ folder this program lives in, or
