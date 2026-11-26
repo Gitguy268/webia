@@ -99,17 +99,24 @@ export async function chat({messages, onText, signal, temperature = 0.7, maxToke
     return {role: m.role, content}
   })
   let text = ''
+  let thought = ''
   const stream = await wllama.createChatCompletion({
     messages: wanted, stream: true, temperature, max_tokens: maxTokens, abortSignal: signal, cache_prompt: true,
+    // Answer straight away: small "thinking" models otherwise spend the whole reply thinking.
+    chat_template_kwargs: {enable_thinking: false},
   })
   for await (const chunk of stream) {
-    const piece = chunk.choices?.[0]?.delta?.content
-    if (piece) {
-      text += piece
+    const delta = chunk.choices?.[0]?.delta ?? {}
+    if (delta.reasoning_content) {
+      thought += delta.reasoning_content
+      if (!text) onText(thought)
+    }
+    if (delta.content) {
+      text += delta.content
       onText(text)
     }
   }
-  return text
+  return text || thought
 }
 
 /**
