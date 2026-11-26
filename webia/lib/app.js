@@ -344,7 +344,7 @@ async function submit() {
     }
     case 'hear':
       if (state.attachment?.kind === 'audio') return hear(state.attachment)
-      return record()
+      throw new Error('Press the microphone to record, or add an audio file with the paper clip.')
     case 'speak':
       if (!text) return
       return say(text)
@@ -449,6 +449,7 @@ async function ensureLoaded(model, say) {
   say(`Reading ${model.name} from ${placeName(model.store)}`)
   const blobs = await model.store.blobs(model, paths, (done, total) => say(`Reading ${model.name}: ${Math.round((done / Math.max(total, 1)) * 100)}%`))
   say(`Starting ${model.name}`)
+  await releaseMedia()
   await llm.load({key, blobs, backend: state.backend})
   state.loadedBackend = state.backend
 }
@@ -588,6 +589,13 @@ async function say(text) {
   })
 }
 
+/** Let picture and music models go before a llama.cpp model needs the memory. */
+async function releaseMedia() {
+  if (state.usedImage) await (await import('./engines/image.js')).release()
+  if (state.usedMusic) (await import('./engines/music.js')).release()
+  state.usedImage = state.usedMusic = false
+}
+
 /** Image or music from a prompt. */
 async function make(mode, text) {
   const model = currentModel(mode)
@@ -607,12 +615,16 @@ async function make(mode, text) {
       await llm.unload() // images and music need the memory
       if (mode === 'image') {
         const {generateImage} = await import('./engines/image.js')
+        state.usedImage = true
+        if (state.usedMusic) (await import('./engines/music.js')).release()
         const png = await generateImage({model, prompt: text, backend: state.backend, device: state.device, signal, onStatus: say})
         const url = URL.createObjectURL(png)
         reply.body.replaceChildren(el('img', {class: 'shot', src: url, alt: text}))
         reply.msg.append(el('div', {class: 'tools'}, el('a', {href: url, download: 'webia-image.png', text: 'Save'})))
       } else {
         const {generateMusic} = await import('./engines/music.js')
+        state.usedMusic = true
+        if (state.usedImage) await (await import('./engines/image.js')).release()
         const wav = await generateMusic({model, prompt: text, seconds: 10, backend: state.backend, device: state.device, signal, onStatus: say})
         const url = URL.createObjectURL(wav)
         reply.body.replaceChildren(el('audio', {controls: true, src: url}))

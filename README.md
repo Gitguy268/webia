@@ -1,0 +1,156 @@
+<div align="center">
+
+<img src="webia/img/logo.svg" alt="webia" width="240">
+
+Run AI models in your browser, from a USB stick. No account, no install, nothing leaves your computer.
+
+[What it does](#what-it-does) · [Start](#start) · [Models](#models) · [Browsers](#browsers) · [Tested](#tested) · [How it works](#how-it-works) · [Licence](#licence)
+
+![MIT licence](https://img.shields.io/badge/licence-MIT-0f8b8d) ![llama.cpp in the browser](https://img.shields.io/badge/llama.cpp-wllama%203.13-7a4fd6) ![WebGPU or CPU](https://img.shields.io/badge/runs%20on-WebGPU%20or%20CPU-f2921d) ![Mac, Windows, Linux](https://img.shields.io/badge/stick-Mac%20%7C%20Windows%20%7C%20Linux-2b3a67)
+
+<img src="docs/screenshots/home.png" alt="Webia's start page: the webia logo, one box, and the modes Chat, Hear, Speak, Image, Music, Video" width="820">
+
+</div>
+
+Webia is a simpler take on my [LvW-harness](https://github.com/Gitguy268/LvW-harness) and [USB LLMS](https://github.com/Gitguy268/usb-llms), and on [Portable-Local-Studio](https://github.com/techjarves/Portable-Local-Studio). Those run native engines next to the browser. Webia runs the models inside the browser tab instead (llama.cpp compiled to WebAssembly, on WebGPU or the CPU), so the USB stick only has to hold files: the page, the models and a tiny program that serves them.
+
+## What it does
+
+| Mode | What you do | Runs on |
+|---|---|---|
+| Chat | Ask anything, and add a picture to ask about it | llama.cpp (wllama) |
+| Hear | Record or drop audio and get the text | llama.cpp audio models |
+| Speak | Type text and hear it read out, in a built-in voice or one copied from a short recording | llama.cpp voice models |
+| Image | Describe a picture and get a 512 × 512 image | SD-Turbo on ONNX Runtime Web (WebGPU) |
+| Music | Describe music and get a 10 second clip | MusicGen on transformers.js |
+| Video | Not yet: see [Video](#video) | |
+
+The box does three things. Paste a link and it adds that model, with no model loaded it searches Hugging Face, and with one loaded it chats. Links from Hugging Face, ModelScope, GitHub and GitLab work, for a whole repository (Webia offers the sizes and picks Q4_K_M) or for one file. A model's `mmproj` file (what lets it see pictures or hear audio) is found and fetched with it.
+
+<p align="center"><img src="docs/screenshots/chat.png" alt="Chat about a photo of an apple" width="49%"> <img src="docs/screenshots/image.png" alt="A picture made from a sentence" width="49%"></p>
+
+## Start
+
+I haven't published a release yet, so for now the kit is built from this repository. You need Go 1.24 or newer.
+
+```sh
+git clone https://github.com/Gitguy268/webia && cd webia
+sh scripts/build.sh      # builds bin/webia-serve for Mac, Windows and Linux
+./start.command          # Mac; start.bat on Windows, sh start.sh on Linux
+```
+
+Your browser opens at `http://localhost:7377`. Click a model under Models, or paste a model link in the box.
+
+To make a USB stick, format it exFAT and copy this folder onto it (or, with Webia running, open USB setup and download the kit zip). On any other computer, plug it in and double-click `start.command` or `start.bat`. The page [webia/setup.html](webia/setup.html) walks through it step by step, with the Gatekeeper and SmartScreen prompts.
+
+<details>
+<summary>Without the start file</summary>
+
+Any web server works for the `webia/` folder, for example `python3 -m http.server -d webia 8000`. Then use Models → Use my USB stick to pick the stick's `models` folder: Webia reads the models from there without copying them. Chrome and Edge can also save downloads into that folder; other browsers keep new downloads in their own storage (OPFS). A small service worker (`webia/sw.js`) turns on the headers that multi-threaded WebAssembly needs, which takes one automatic reload.
+
+Opening `index.html` by double-clicking doesn't work, because browsers don't run WebAssembly workers from `file://` pages. The page says so and points to the start file.
+
+</details>
+
+## Models
+
+The ready-to-download list is pinned to a commit, with each file's size and SHA-256 (`scripts/catalog.mjs`).
+
+| Model | For | Size | Licence |
+|---|---|---|---|
+| SmolLM2 135M | chat (tests) | 105 MB | Apache-2.0 |
+| Qwen3.5 0.8B | chat, pictures in | 679 MB | Apache-2.0 |
+| SmolVLM 256M | chat, pictures in | 279 MB | Apache-2.0 |
+| Qwen3-ASR 0.6B | speech to text | 1.02 GB | Apache-2.0 |
+| LFM3-Omni 2B | text to speech, also chat | 1.61 GB | LFM Open License v1.0 |
+| Qwen3-TTS 1.7B Base | text to speech in a copied voice | 1.48 GB | Apache-2.0 |
+| SD-Turbo | pictures | 2.52 GB | Stability AI non-commercial |
+| MusicGen small | music | 659 MB | CC-BY-NC-4.0 |
+
+Any other llama.cpp GGUF model can be added from a link. Models over about 2 GB need the modern WebAssembly build (64-bit memory), which current Chrome, Edge, Safari and Firefox have; older browsers get a 32-bit build and Webia marks big files as too big there.
+
+<details>
+<summary>Where models are kept</summary>
+
+Every place uses the same layout, so one filled by one route works with the others:
+
+```
+models/<id>/webia.json    name, kind, licence, files with sizes and SHA-256
+models/<id>/<files>       the model files
+models/<file>.gguf        a GGUF copied in by hand (shown as a chat model)
+```
+
+| Started with | Models are read from | Downloads go to |
+|---|---|---|
+| `start.command` / `.bat` / `.sh` | the stick, over localhost | the stick (downloaded by `webia-serve`, resumable, checked) |
+| any server + picked folder (Chrome, Edge) | the picked folder | the picked folder |
+| any server + picked folder (Firefox, Safari, Brave) | the picked folder | the browser's own storage |
+| any server, no folder | the browser's own storage | the browser's own storage |
+
+`webia-serve` also lists ModelScope repositories and fetches GitHub release files, because those two hosts don't let a web page do it. Without it, Webia asks for a direct file link, or for the file to be dropped on the page.
+
+</details>
+
+## Browsers
+
+| Browser | Runs models on | Notes |
+|---|---|---|
+| Chrome, Edge | WebGPU or CPU | |
+| Safari 26 | WebGPU or CPU | |
+| Firefox | CPU | Webia keeps llama.cpp on Firefox's CPU, which is about ten times faster there than its WebGPU |
+| Brave | WebGPU or CPU | Saving into a picked folder is off by default |
+
+The menu at the top right picks Auto, WebGPU or CPU. Pictures need WebGPU.
+
+## Tested
+
+On a MacBook Air M4 (16 GB), 2026-11-26. These used Playwright 1.65.1 and real model downloads.
+
+| What | Result |
+|---|---|
+| `webia-serve` unit tests (range, headers, host and origin checks, resumable checked download, kit zip, path escapes) | pass |
+| Link and folder unit tests (`node --test tests/unit/`) | pass, 10 |
+| SmolLM2 chat via `webia-serve`, Chromium, WebGPU | answers |
+| Qwen3.5 0.8B about a picture of a red circle | "A red circle with a white cross inside" |
+| Qwen3-ASR on a spoken English sentence | word for word, with "Webia" heard as "Weeby" |
+| LFM3-Omni speaking a sentence, then Qwen3-ASR on its output | transcribed back exactly |
+| SD-Turbo, 512 × 512, Chromium WebGPU | about 20 s with loading, recognisable pictures |
+| MusicGen small, 10 s | 30 s to make, tonal (notes C, F, G), not noise |
+| Hosted with a plain server, model in browser storage, Chromium | answers, threads on after the service worker reload |
+| Picked stick folder, Firefox (CPU, 8 threads) and WebKit (WebGPU) | answers |
+| Kit zip unpacked onto an exFAT disk image, started with `start.command`, model downloaded onto it | answers; a second stick takes the next port |
+
+| Not tested | Why |
+|---|---|
+| Windows and Linux start files, on real machines | no Windows or Linux computer here; the programs build and the scripts parse |
+| A real USB stick on another computer | only an exFAT disk image on this Mac |
+| Qwen3-TTS voice copying | not run yet |
+| Safari itself (only Playwright's WebKit) | |
+
+## Video
+
+I looked for a video model that runs in a browser tab. The only candidate is Wan2.2 TI2V 5B converted for the [Karume](https://github.com/hdae/karume) WebGPU runtime (MIT). Its own model card reports 6.5 minutes for a 33-frame clip on an RTX 5070 Ti, it accepts only 1280 × 704, and it needs about 11 GB of downloads. VIDEO_RESULT
+
+## How it works
+
+<details>
+<summary>The pieces</summary>
+
+| Path | What |
+|---|---|
+| `webia/index.html`, `webia/lib/app.js` | the page: box, modes, models panel, conversation |
+| `webia/lib/engines/llm.js` | wllama: chat, pictures in, `createTranscription`, `createSpeech` |
+| `webia/lib/engines/image.js`, `clip.js` | SD-Turbo: CLIP tokenizer, text encoder, one UNet step at sigma 14.6146, VAE decoder |
+| `webia/lib/engines/music.js` | MusicGen through transformers.js, fed from the model folder instead of the network |
+| `webia/lib/links.js` | reads Hugging Face, ModelScope, GitHub and GitLab links, groups quants and split files, pairs `mmproj` |
+| `webia/lib/library.js` | the three places models live: stick (`webia-serve`), picked folder, browser storage |
+| `serve/` | `webia-serve`, Go standard library only: static files with range requests and COOP/COEP, downloads, listing proxy, kit zip |
+| `scripts/build.sh` | builds `webia-serve` for macOS arm64/x64, Linux x64/arm64, Windows x64 |
+
+Models load as `Blob`s: a file from a picked folder or the browser's storage is read where it lies, and a file on the stick is streamed over localhost. Only one model is held at a time; switching modes lets the last one go.
+
+</details>
+
+## Licence
+
+MIT, © Lucas Van De Weerd. Bundled libraries and model licences are listed in [NOTICE.md](NOTICE.md). Models are downloaded by you from their own pages and keep their own licences; SD-Turbo and MusicGen are for non-commercial use only.
