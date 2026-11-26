@@ -42,6 +42,37 @@ try {
     console.log('speak:', results.speak)
     await page.screenshot({path: `${OUT}/speak.png`})
   }
+  if (only.includes('image')) {
+    await ready(page, 'SD-Turbo', 1200000)
+    await page.click('.modes button[data-mode=image]')
+    await page.fill('#q', process.env.PROMPT ?? 'a red apple on a wooden table, photo')
+    const t0 = Date.now()
+    await page.keyboard.press('Enter')
+    results.image = await answer(page, 600000)
+    console.log('image:', results.image, `${((Date.now() - t0) / 1000).toFixed(1)} s`)
+    const src = await page.locator('.msg.assistant img.shot').last().getAttribute('src').catch(() => null)
+    if (src) {
+      const b64 = await page.evaluate(async (u) => { const b = new Uint8Array(await (await fetch(u)).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s) }, src)
+      const {writeFileSync} = await import('node:fs')
+      writeFileSync(`${OUT}/image.png`, Buffer.from(b64, 'base64'))
+    }
+    await page.screenshot({path: `${OUT}/image-page.png`})
+  }
+  if (only.includes('music')) {
+    await ready(page, 'MusicGen small', 1200000)
+    await page.click('.modes button[data-mode=music]')
+    await page.fill('#q', 'calm piano melody with soft drums')
+    const t0 = Date.now()
+    await page.keyboard.press('Enter')
+    results.music = await answer(page, 900000)
+    console.log('music:', results.music, `${((Date.now() - t0) / 1000).toFixed(1)} s`)
+    const src = await page.locator('.msg.assistant audio').last().getAttribute('src').catch(() => null)
+    if (src) {
+      const b64 = await page.evaluate(async (u) => { const b = new Uint8Array(await (await fetch(u)).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s) }, src)
+      const {writeFileSync} = await import('node:fs')
+      writeFileSync(`${OUT}/music.wav`, Buffer.from(b64, 'base64'))
+    }
+  }
 } finally {
   console.log(logs.slice(-25).join('\n'))
   await ctx.close()
