@@ -1,0 +1,55 @@
+// Pins the ready-to-download models: asks Hugging Face for each repo's current
+// commit, file sizes and SHA-256s, and writes webia/lib/catalog-data.js.
+// Run with `node scripts/catalog.mjs` when the list below changes.
+import {writeFile} from 'node:fs/promises'
+
+const LIST = [
+  {id: 'smollm2-135m', kind: 'chat', name: 'SmolLM2 135M', engine: 'gguf', repo: 'bartowski/SmolLM2-135M-Instruct-GGUF',
+    files: ['SmolLM2-135M-Instruct-Q4_K_M.gguf'], licence: 'Apache-2.0',
+    does: 'A tiny test model. Its answers are weak, but it loads in seconds on any computer.'},
+  {id: 'qwen3.5-0.8b', kind: 'chat', name: 'Qwen3.5 0.8B', engine: 'gguf', repo: 'ggml-org/Qwen3.5-0.8B-GGUF',
+    files: ['Qwen3.5-0.8B-Q4_0.gguf', 'mmproj-Qwen3.5-0.8B-Q8_0.gguf'], licence: 'Apache-2.0', vision: true, default: true,
+    does: 'Small chat model that can also look at a picture you add. A good first model.'},
+  {id: 'smolvlm-256m', kind: 'chat', name: 'SmolVLM 256M', engine: 'gguf', repo: 'ggml-org/SmolVLM-256M-Instruct-GGUF',
+    files: ['SmolVLM-256M-Instruct-Q8_0.gguf', 'mmproj-SmolVLM-256M-Instruct-Q8_0.gguf'], licence: 'Apache-2.0', vision: true,
+    does: 'Very small picture describer. Fast, short answers.'},
+  {id: 'qwen3-asr-0.6b', kind: 'hear', name: 'Qwen3-ASR 0.6B', engine: 'gguf', repo: 'ggml-org/Qwen3-ASR-0.6B-GGUF',
+    files: ['Qwen3-ASR-0.6B-Q8_0.gguf', 'mmproj-Qwen3-ASR-0.6B-Q8_0.gguf'], licence: 'Apache-2.0', default: true,
+    does: 'Speech to text in many languages. Talk into the microphone or drop an audio file.'},
+  {id: 'lfm3-omni-2b', kind: 'speak', name: 'LFM3-Omni 2B', engine: 'gguf', repo: 'ggml-org/LFM3-Omni-2B-GGUF',
+    files: ['LFM3-Omni-2B-Q4_K_M.gguf', 'mmproj-LFM3-Omni-2B-Q8_0.gguf'], licence: 'LFM Open License v1.0 (free below $10M yearly revenue)', default: true,
+    does: 'Reads text out loud in a few built-in voices. It can also chat and listen.'},
+  {id: 'qwen3-tts-1.7b', kind: 'speak', name: 'Qwen3-TTS 1.7B', engine: 'gguf', repo: 'ggml-org/Qwen3-TTS-12Hz-1.7B-Base-GGUF',
+    files: ['Qwen3-TTS-12Hz-1.7B-Base-Q4_K_M.gguf', 'mmproj-Qwen3-TTS-12Hz-1.7B-Base-Q8_0.gguf'], licence: 'Apache-2.0',
+    does: 'Reads text out loud in the voice of a short recording you give it.'},
+  {id: 'sd-turbo', kind: 'image', name: 'SD-Turbo', engine: 'sdturbo', repo: 'schmuell/sd-turbo-ort-web',
+    files: ['text_encoder/model.onnx', 'unet/model.onnx', 'vae_decoder/model.onnx',
+      'tokenizer/merges.txt', 'tokenizer/vocab.json', 'tokenizer/tokenizer_config.json', 'tokenizer/special_tokens_map.json'],
+    licence: 'Stability AI non-commercial research licence', default: true, needsGpu: true,
+    does: 'Makes a 512 × 512 picture from a sentence in one step. Needs WebGPU.'},
+  {id: 'musicgen-small', kind: 'music', name: 'MusicGen small', engine: 'musicgen', repo: 'Xenova/musicgen-small',
+    files: ['config.json', 'generation_config.json', 'preprocessor_config.json', 'tokenizer.json', 'tokenizer_config.json', 'special_tokens_map.json',
+      'onnx/text_encoder_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx', 'onnx/encodec_decode.onnx'],
+    licence: 'CC-BY-NC-4.0 (non-commercial only)', default: true,
+    does: 'Makes a short piece of instrumental music from a description.'},
+]
+
+const out = []
+for (const item of LIST) {
+  const r = await fetch(`https://huggingface.co/api/models/${item.repo}?blobs=true`)
+  if (!r.ok) throw new Error(`${item.repo}: ${r.status}`)
+  const info = await r.json()
+  const files = item.files.map((path) => {
+    const s = info.siblings.find((f) => f.rfilename === path)
+    if (!s) throw new Error(`${item.repo}: no ${path}`)
+    return {path, size: s.size, ...(s.lfs?.sha256 && {sha256: s.lfs.sha256})}
+  })
+  out.push({...item, host: 'hf', commit: info.sha, files, size: files.reduce((a, f) => a + f.size, 0)})
+}
+
+const body = `// Written by scripts/catalog.mjs: the ready-to-download models, pinned to a
+// commit, with each file's size and SHA-256. Do not edit by hand.
+export const READY = ${JSON.stringify(out, null, 2)}
+`
+await writeFile(new URL('../webia/lib/catalog-data.js', import.meta.url), body)
+console.log(out.map((m) => `${m.id} ${(m.size / 1e9).toFixed(2)} GB`).join('\n'))

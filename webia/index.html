@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webia</title>
+<meta name="description" content="Webia runs AI models in your browser: chat, pictures, speech, voice, images and music. Models come from Hugging Face, ModelScope, GitHub or GitLab and can live on a USB stick. No account, nothing leaves your computer.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/webia.css">
+<script>
+  // Opened by double-clicking index.html: browsers won't run the AI from a file:// page.
+  if (location.protocol === 'file:') document.documentElement.classList.add('from-file')
+</script>
+<script type="module" src="lib/app.js"></script>
+</head>
+<body class="home">
+<div class="file-notice" role="alert">
+  <strong>Start Webia with the start file, not by opening this page.</strong>
+  On a Mac double-click <code>start.command</code>, on Windows <code>start.bat</code>, on Linux run <code>start.sh</code>.
+  Browsers don't run AI models from a page opened as a file. <a href="setup.html">How to set up the USB stick</a>
+</div>
+
+<header class="top">
+  <a class="brand" href="./" aria-label="Webia home"><img src="img/logo.svg" alt="" width="84" height="30"></a>
+  <nav class="top-links">
+    <button type="button" class="link" id="open-models">Models</button>
+    <a class="link" href="setup.html">USB setup</a>
+    <label class="backend" title="Where the model runs">
+      <span class="sr">Run on</span>
+      <select id="backend">
+        <option value="auto">Auto</option>
+        <option value="webgpu">WebGPU</option>
+        <option value="cpu">CPU</option>
+      </select>
+    </label>
+  </nav>
+</header>
+
+<main>
+  <h1 class="logo"><img src="img/logo.svg" alt="webia" width="282" height="100"></h1>
+
+  <div id="thread" class="thread" aria-live="polite"></div>
+
+  <div class="dock">
+    <form id="box" class="box" autocomplete="off">
+      <button type="button" class="icon" id="attach" title="Add a picture" aria-label="Add a file">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>
+      </button>
+      <textarea id="q" rows="1" aria-label="Ask or search" placeholder="Ask anything, search models, or paste a model link" enterkeyhint="send"></textarea>
+      <button type="button" class="icon" id="mic" title="Record" aria-label="Record from the microphone" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <button type="button" class="icon" id="search" title="Search Hugging Face for models" aria-label="Search models">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
+      </button>
+      <button type="submit" class="icon send" id="send" title="Send" aria-label="Send">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+      <input type="file" id="attach-file" hidden>
+    </form>
+    <div id="attachment" class="attachment" hidden></div>
+
+    <nav class="modes" aria-label="What to do">
+      <button type="button" data-mode="chat" aria-pressed="true">Chat</button>
+      <button type="button" data-mode="hear" aria-pressed="false">Hear</button>
+      <button type="button" data-mode="speak" aria-pressed="false">Speak</button>
+      <button type="button" data-mode="image" aria-pressed="false">Image</button>
+      <button type="button" data-mode="music" aria-pressed="false">Music</button>
+      <button type="button" data-mode="video" aria-pressed="false">Video</button>
+    </nav>
+
+    <p class="status" id="status">
+      <span id="status-model"></span>
+      <span id="status-engine" class="muted"></span>
+    </p>
+  </div>
+
+  <section id="results" class="results" hidden></section>
+</main>
+
+<footer class="foot">
+  <span>Runs on your computer. What you type never leaves it.</span>
+  <a href="setup.html">Put Webia on a USB stick</a>
+  <a href="setup.html#licence">Free and open source (MIT)</a>
+</footer>
+
+<dialog id="models" class="sheet" aria-labelledby="models-title">
+  <form method="dialog" class="sheet-head">
+    <h2 id="models-title">Models</h2>
+    <button class="icon" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </form>
+  <div class="sheet-body">
+    <section>
+      <h3>Where models are kept</h3>
+      <div id="places" class="places"></div>
+      <p class="hint" id="place-hint"></p>
+      <div class="row">
+        <button type="button" id="pick-folder" class="button">Use my USB stick…</button>
+        <span class="hint">Pick the <code>models</code> folder on the stick. Webia reads the models from there.</span>
+      </div>
+    </section>
+    <section>
+      <h3>Your models</h3>
+      <div id="mine" class="list"></div>
+    </section>
+    <section>
+      <h3>Ready to download</h3>
+      <div id="ready" class="list"></div>
+    </section>
+    <section>
+      <h3>Add from a link</h3>
+      <form id="link-form" class="row">
+        <input id="link" type="url" inputmode="url" placeholder="huggingface.co/…, modelscope.cn/…, github.com/…, gitlab.com/…" aria-label="Model link">
+        <button class="button">Look up</button>
+      </form>
+    </section>
+    <section>
+      <h3>This device</h3>
+      <dl id="device" class="device"></dl>
+    </section>
+  </div>
+</dialog>
+
+<dialog id="add" class="sheet narrow" aria-labelledby="add-title">
+  <form method="dialog" class="sheet-head">
+    <h2 id="add-title">Add a model</h2>
+    <button class="icon" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </form>
+  <div class="sheet-body" id="add-body"></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden>
+  <span id="toast-text"></span>
+  <progress id="toast-bar" max="1" value="0"></progress>
+  <button type="button" class="link" id="toast-cancel">Cancel</button>
+</div>
+
+<input type="file" id="folder-input" webkitdirectory multiple hidden>
+<noscript><p class="noscript">Webia needs JavaScript to run models in your browser.</p></noscript>
+</body>
+</html>

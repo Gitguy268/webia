@@ -1,0 +1,10 @@
+# Built programs (sh scripts/build.sh)
+/bin/
+/dist/
+# Downloaded models
+/models/*
+!/models/README.txt
+node_modules/
+tests/e2e/out/
+._*
+.DS_Store
