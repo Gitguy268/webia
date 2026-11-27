@@ -34,6 +34,34 @@ const LIST = [
     does: 'Makes a short piece of instrumental music from a description.'},
 ]
 
+// Video: Wan2.2 TI2V 5B for the Karume WebGPU runtime. Its karume.json lists every part with size
+// and SHA-256 (some parts live in a second repo, the umT5 text encoder); take the parts of one quant.
+const KARUME = {repo: 'hdae/karume-wan2.2', model: 'ti2v-5b', quant: 'f16+dit8'}
+async function karume() {
+  const info = await (await fetch(`https://huggingface.co/api/models/${KARUME.repo}`)).json()
+  const commit = info.sha
+  const manifestUrl = `https://huggingface.co/${KARUME.repo}/resolve/${commit}/karume.json`
+  const text = await (await fetch(manifestUrl)).text()
+  const manifest = JSON.parse(text)
+  const m = manifest.models[KARUME.model]
+  const files = new Map()
+  const add = (repo, revision, path, size, sha256) => {
+    const local = `${repo}/${path}`
+    if (!files.has(local)) files.set(local, {path: local, size, sha256, url: `https://huggingface.co/${repo}/resolve/${revision}/${path}`})
+  }
+  const {createHash} = await import('node:crypto')
+  add(KARUME.repo, commit, 'karume.json', Buffer.byteLength(text), createHash('sha256').update(text).digest('hex'))
+  for (const [component, dtype] of Object.entries(m.quants[KARUME.quant].weights)) {
+    for (const part of m.weights[component][dtype].container.parts) add(part.repo ?? KARUME.repo, part.revision ?? commit, part.path, part.size, part.sha256)
+  }
+  for (const asset of Object.values(m.assets)) add(KARUME.repo, commit, asset.path, asset.size, asset.sha256)
+  const list = [...files.values()]
+  return {id: 'wan2.2-5b', kind: 'video', name: 'Wan2.2 5B (experimental)', engine: 'karume', repo: KARUME.repo, host: 'hf', commit,
+    quant: KARUME.quant, licence: 'Apache-2.0', needsGpu: true, default: true,
+    does: 'Makes a short 1280 × 704 video clip from a sentence. Very slow: about 17 minutes for 5 frames on a MacBook Air M4.',
+    files: list, size: list.reduce((a, f) => a + f.size, 0)}
+}
+
 const out = []
 for (const item of LIST) {
   const r = await fetch(`https://huggingface.co/api/models/${item.repo}?blobs=true`)
@@ -46,6 +74,8 @@ for (const item of LIST) {
   })
   out.push({...item, host: 'hf', commit: info.sha, files, size: files.reduce((a, f) => a + f.size, 0)})
 }
+
+out.push(await karume())
 
 const body = `// Written by scripts/catalog.mjs: the ready-to-download models, pinned to a
 // commit, with each file's size and SHA-256. Do not edit by hand.

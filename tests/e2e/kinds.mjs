@@ -11,6 +11,7 @@ try {
     await ready(page, 'Qwen3.5 0.8B')
     await page.click('.modes button[data-mode=chat]')
     await page.setInputFiles('#attach-file', `${MEDIA}/red-circle.png`)
+    await page.waitForSelector('#attachment:not([hidden])')
     await page.fill('#q', 'What shape and colour is in this picture? Answer in a few words.')
     await page.keyboard.press('Enter')
     results.vision = await answer(page)
@@ -21,6 +22,7 @@ try {
     await ready(page, 'Qwen3-ASR 0.6B')
     await page.click('.modes button[data-mode=hear]')
     await page.setInputFiles('#attach-file', process.env.HEAR_FILE ?? `${MEDIA}/speech.wav`)
+    await page.waitForSelector('#attachment:not([hidden])')
     await page.click('#attachment .button.primary')
     results.hear = await answer(page)
     console.log('hear:', results.hear)
@@ -72,6 +74,24 @@ try {
       const {writeFileSync} = await import('node:fs')
       writeFileSync(`${OUT}/music.wav`, Buffer.from(b64, 'base64'))
     }
+  }
+  if (only.includes('video')) {
+    await ready(page, 'Wan2.2 5B', 4800000)
+    await page.click('.modes button[data-mode=video]')
+    await page.fill('#q', 'A cat walks on the grass, realistic style.')
+    const t0 = Date.now()
+    await page.keyboard.press('Enter')
+    const tick = setInterval(async () => console.log('video status:', await page.locator('.msg.assistant .body').last().textContent().catch(() => '')), 120000)
+    results.video = await answer(page, 3600000)
+    clearInterval(tick)
+    console.log('video:', results.video, `${((Date.now() - t0) / 60000).toFixed(1)} min`)
+    const src = await page.locator('.msg.assistant video').last().getAttribute('src').catch(() => null)
+    if (src) {
+      const b64 = await page.evaluate(async (u) => { const b = new Uint8Array(await (await fetch(u)).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s) }, src)
+      const {writeFileSync} = await import('node:fs')
+      writeFileSync(`${OUT}/video.webm`, Buffer.from(b64, 'base64'))
+    }
+    await page.screenshot({path: `${OUT}/video-page.png`})
   }
 } finally {
   console.log(logs.slice(-25).join('\n'))

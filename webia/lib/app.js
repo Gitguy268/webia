@@ -28,9 +28,16 @@ const MODES = {
   speak: {placeholder: 'Type something to hear it read out loud', engines: ['gguf']},
   image: {placeholder: 'Describe a picture to make', engines: ['sdturbo']},
   music: {placeholder: 'Describe some music, e.g. "calm piano with soft rain"', engines: ['musicgen']},
-  video: {placeholder: 'Describe a short video', engines: ['video']},
+  video: {placeholder: 'Describe a short video, e.g. "a cat walks on the grass"', engines: ['karume']},
 }
 const KIND_NAMES = {chat: 'chat', hear: 'speech to text', speak: 'voice', image: 'image', music: 'music', video: 'video'}
+
+// Video lengths offered, with the time a MacBook Air M4 needs (measured for 5 frames, scaled for the rest).
+const VIDEO_LENGTHS = [
+  {frames: 5, label: '5 frames, about 17 min on a fast laptop'},
+  {frames: 9, label: '9 frames, about 25 min'},
+  {frames: 17, label: '17 frames, about 40 min'},
+]
 
 const prefs = {
   get(key, fallback) {
@@ -61,6 +68,7 @@ const state = {
   history: [], // chat messages for the model
   attachment: null, // {kind: 'image'|'audio', name, data: ArrayBuffer, url}
   running: null, // AbortController of the current answer
+  videoFrames: prefs.get('videoFrames', 5),
   download: null, // AbortController of the current download
 }
 
@@ -223,10 +231,6 @@ function renderStatus() {
   const engine = $('#status-engine')
   box.replaceChildren()
   engine.textContent = ''
-  if (state.mode === 'video') {
-    box.append('Video: no browser-ready video model yet. ', el('button', {class: 'link', type: 'button', text: 'Why?', onclick: explainVideo}))
-    return
-  }
   const m = currentModel()
   if (!m) {
     const ready = READY.find((r) => r.kind === state.mode && r.default)
@@ -239,6 +243,11 @@ function renderStatus() {
     return
   }
   box.append(el('button', {class: 'link', type: 'button', text: m.name, title: 'Change model', onclick: openModels}))
+  if (state.mode === 'video') {
+    const length = el('select', {'aria-label': 'Video length'}, ...VIDEO_LENGTHS.map((v) => el('option', {value: String(v.frames), text: v.label, selected: v.frames === state.videoFrames})))
+    length.addEventListener('change', () => { state.videoFrames = Number(length.value); prefs.set('videoFrames', state.videoFrames) })
+    box.append(' · ', length)
+  }
   const here = llm.loaded()
   if (here?.key === keyOf(m)) engine.textContent = ` · on ${here.backend}`
   else engine.textContent = ` · on ${placeName(m.store)}`
@@ -353,7 +362,8 @@ async function submit() {
       if (!text) return
       return make(state.mode, text)
     case 'video':
-      return explainVideo()
+      if (!text) return
+      return make('video', text)
   }
 }
 
@@ -586,6 +596,7 @@ async function say(text) {
     } catch (e) {
       reply.body.replaceChildren(el('div', {class: 'error', text: e.message}))
     }
+    reply.msg.scrollIntoView({block: 'end', behavior: 'smooth'})
   })
 }
 
@@ -612,15 +623,35 @@ async function make(mode, text) {
   const say = (t) => { if (reply.body.firstChild) reply.body.firstChild.textContent = t }
   await run(async (signal) => {
     try {
-      await llm.unload() // images and music need the memory
+      await llm.unload() // pictures, music and video need the memory
       if (mode === 'image') {
         const {generateImage} = await import('./engines/image.js')
         state.usedImage = true
         if (state.usedMusic) (await import('./engines/music.js')).release()
         const png = await generateImage({model, prompt: text, backend: state.backend, device: state.device, signal, onStatus: say})
         const url = URL.createObjectURL(png)
-        reply.body.replaceChildren(el('img', {class: 'shot', src: url, alt: text}))
+        reply.body.replaceChildren(el('img', {class: 'shot', src: url, alt: text, onload: () => reply.msg.scrollIntoView({block: 'end', behavior: 'smooth'})}))
         reply.msg.append(el('div', {class: 'tools'}, el('a', {href: url, download: 'webia-image.png', text: 'Save'})))
+      } else if (mode === 'video') {
+        await releaseMedia()
+        const {generateVideo, toVideoFile} = await import('./engines/video.js')
+        const clip = await generateVideo({model, prompt: text, frames: state.videoFrames, device: state.device, signal, onStatus: say})
+        say('Making the video file')
+        // A few frames last a fraction of a second at 24 fps, so each is held for 4 frame times.
+        const file = await toVideoFile(clip, {hold: 4})
+        const first = document.createElement('canvas')
+        first.width = clip.frames[0].width
+        first.height = clip.frames[0].height
+        first.getContext('2d').putImageData(clip.frames[0], 0, 0)
+        if (file) {
+          const url = URL.createObjectURL(file)
+          reply.body.replaceChildren(el('video', {controls: true, loop: true, autoplay: true, muted: true, playsinline: true, src: url, poster: first.toDataURL('image/jpeg', 0.8)}))
+          reply.msg.append(el('div', {class: 'tools'}, el('a', {href: url, download: `webia-video.${file.type.includes('mp4') ? 'mp4' : 'webm'}`, text: 'Save'}),
+            el('span', {class: 'muted', text: `${clip.frames.length} frames, shown at a quarter speed`})))
+        } else {
+          first.className = 'shot'
+          reply.body.replaceChildren(first)
+        }
       } else {
         const {generateMusic} = await import('./engines/music.js')
         state.usedMusic = true
@@ -633,16 +664,8 @@ async function make(mode, text) {
     } catch (e) {
       reply.body.replaceChildren(el('div', {class: 'error', text: e.message}))
     }
+    reply.msg.scrollIntoView({block: 'end', behavior: 'smooth'})
   })
-}
-
-function explainVideo() {
-  const reply = addMessage('assistant', 'Webia')
-  renderText(reply.body, [
-    'Making video needs far more memory and GPU time than a browser tab gets today.',
-    'Webia looked for a video model that runs in a browser tab. The closest one (a WebGPU build of Wan2.2 5B) has not yet been shown working in a browser, so Webia doesn\'t offer video yet rather than offer one that breaks.',
-    'Image and Music work in this tab now.',
-  ].join('\n\n'))
 }
 
 function copyButton(text) {
@@ -716,7 +739,7 @@ function readyModel(r) {
   return {
     ...r,
     page: `https://huggingface.co/${r.repo}`,
-    files: r.files.map((f) => ({...f, url: `https://huggingface.co/${r.repo}/resolve/${r.commit}/${f.path.split('/').map(encodeURIComponent).join('/')}`})),
+    files: r.files.map((f) => ({...f, url: f.url ?? `https://huggingface.co/${r.repo}/resolve/${r.commit}/${f.path.split('/').map(encodeURIComponent).join('/')}`})),
   }
 }
 

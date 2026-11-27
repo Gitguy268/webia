@@ -13,6 +13,7 @@ await page.locator('#mine .result', {hasText: 'Qwen3.5'}).locator('button', {has
 if (await page.locator('#models[open]').count()) await page.keyboard.press('Escape')
 await page.click('.modes button[data-mode=chat]')
 await page.setInputFiles('#attach-file', `${MEDIA}/photo.jpg`)
+await page.waitForSelector('#attachment:not([hidden])')
 await page.fill('#q', 'What is in this picture? One sentence.')
 await page.keyboard.press('Enter')
 await answer(page)

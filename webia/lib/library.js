@@ -218,7 +218,7 @@ export class FolderStore {
       for await (const [name, entry] of dir.entries()) {
         if (name.startsWith('.')) continue
         if (entry.kind === 'file') this.files.set(prefix + name, await entry.getFile())
-        else if (depth < 3) await walk(entry, `${prefix}${name}/`, depth + 1)
+        else if (depth < 8) await walk(entry, `${prefix}${name}/`, depth + 1)
       }
     }
     await walk(this.handle, '', 0)
@@ -309,7 +309,7 @@ export class BrowserStore {
         if (entry.kind === 'file') {
           const f = await entry.getFile()
           entries.push({path: prefix + name, size: f.size, file: f})
-        } else if (depth < 3) await walk(entry, `${prefix}${name}/`, depth + 1)
+        } else if (depth < 8) await walk(entry, `${prefix}${name}/`, depth + 1)
       }
     }
     await walk(root, '', 0)

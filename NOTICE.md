@@ -8,6 +8,7 @@ Webia is MIT licensed (see `LICENSE`). It ships the following third-party code, 
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) (inside wllama's wasm) | as built by wllama 3.13.0 | MIT | `webia/vendor/wllama/*.wasm` | the model runtime |
 | [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | 1.22.0-dev.20250409-89f8206ba4 | MIT | `webia/vendor/ai/ort*` | runs SD-Turbo and MusicGen |
 | [transformers.js](https://github.com/huggingface/transformers.js) | 3.8.1, bundled with esbuild | Apache-2.0 | `webia/vendor/ai/transformers.js` | MusicGen pipeline and tokenizer |
+| [Karume](https://github.com/hdae/karume) | `@karume/models` 0.24.0 (JSR), bundled with esbuild | MIT | `webia/vendor/karume/` | WebGPU runtime for the Wan2.2 video model |
 
 One local change: in `webia/vendor/wllama/wllama.js` the worker thread pool is created with `2 * threads + 4` workers instead of `threads`, so the extra threads that llama.cpp's image and audio encoders start always find a worker (otherwise the request hangs). Re-apply it after updating wllama.
 
@@ -24,7 +25,6 @@ Nothing below is copied; the ideas are credited.
 ## Left out on purpose
 
 - Kokoro TTS through `kokoro-js` was planned, but its `phonemizer` dependency bundles eSpeak NG, which is GPL-3.0. Speech output uses llama.cpp voice models instead.
-- No video model ships: the one browser candidate found (Wan2.2 5B on the Karume runtime) was tried; see the README for the result.
 
 ## Models
 
@@ -40,5 +40,6 @@ Models are not part of Webia and are downloaded by the person using it, from the
 | Qwen3-TTS 1.7B Base (ggml-org GGUF) | Apache-2.0 |
 | SD-Turbo (schmuell/sd-turbo-ort-web) | Stability AI non-commercial research licence |
 | MusicGen small (Xenova ONNX) | CC-BY-NC-4.0, non-commercial |
+| Wan2.2 TI2V 5B (hdae/karume-wan2.2, with hdae/karume-umt5-xxl) | Apache-2.0 |
 
 The logo and icon in `webia/img/` are original to this project and MIT licensed with it.

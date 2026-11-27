@@ -27,7 +27,9 @@ export async function ready(page, name, timeout = 600000) {
   const btn = page.locator('#ready .result', {hasText: name}).locator('button')
   if ((await btn.textContent()) === 'Download') {
     await btn.click()
-    await page.waitForFunction((n) => document.querySelector('#toast-text')?.textContent.includes(`${n} is ready`), name, {timeout})
+    await page.waitForFunction((n) => { const t = document.querySelector('#toast-text')?.textContent ?? ''; return (t.includes(n) && t.includes(' is ready')) || (!t.startsWith('Downloading') && t.length > 0 && !document.querySelector('#toast').hidden) }, name, {timeout})
+    const t = await page.textContent('#toast-text')
+    if (!(t.includes(name) && t.includes(' is ready'))) throw new Error(`download failed: ${t}`)
   } else {
     await btn.click()
   }

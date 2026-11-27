@@ -145,7 +145,7 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; widt
 .msg .body pre code { background: none; padding: 0; }
 .msg img.shot { max-width: min(100%, 512px); border-radius: 10px; display: block; }
 .msg img.thumb { max-width: 160px; border-radius: 8px; display: block; margin: 0 0 6px auto; }
-.msg audio, .msg video { width: min(100%, 420px); display: block; margin-top: 4px; }
+.msg audio { width: min(100%, 420px); display: block; margin-top: 4px; }
 .msg .error { color: var(--bad); }
 .msg .tools { display: flex; gap: 0.5rem; margin-top: 6px; font-size: 0.85rem; }
 .msg .working { color: var(--muted); }
@@ -225,3 +225,5 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; widt
 }
 .status .link { color: var(--accent); padding: 0.1rem 0.2rem; }
 .status .link:hover { text-decoration: underline; background: none; }
+.msg video { width: min(100%, 640px); display: block; margin-top: 4px; border-radius: 10px; background: #000; }
+.msg { scroll-margin-bottom: 170px; }
