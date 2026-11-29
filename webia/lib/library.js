@@ -16,9 +16,9 @@ import {Sha256} from './sha256.js'
 
 /** A model's manifest written next to its files. */
 export function manifestOf(model) {
-  const {id, name, kind, engine, files, licence, vision, audio, repo, host, commit, page, does, needsGpu} = model
+  const {id, name, kind, engine, files, licence, vision, audio, repo, host, commit, page, does, needsGpu, quant} = model
   return {
-    webia: 1, id, name, kind, engine, licence, vision, audio, repo, host, commit, page, does, needsGpu,
+    webia: 1, id, name, kind, engine, licence, vision, audio, repo, host, commit, page, does, needsGpu, quant,
     files: files.map(({path, size, sha256}) => ({path, size, sha256})),
     added: new Date().toISOString(),
   }
@@ -134,7 +134,7 @@ export class StickStore {
   }
 
   async response(model, path) {
-    const r = await fetch(this.url(model, path))
+    const r = await fetch(this.url(model, path), {cache: 'no-store'})
     if (!r.ok) throw new Error(`Could not read ${path} from the stick.`)
     return r
   }

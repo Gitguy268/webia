@@ -23,7 +23,7 @@ Webia is a simpler take on my [LvW-harness](https://github.com/Gitguy268/LvW-har
 | Speak | Type text and hear it read out, in a built-in voice or one copied from a short recording | llama.cpp voice models |
 | Image | Describe a picture and get a 512 × 512 image | SD-Turbo on ONNX Runtime Web (WebGPU) |
 | Music | Describe music and get a 10 second clip | MusicGen on transformers.js |
-| Video | Not yet: see [Video](#video) | |
+| Video | Describe a scene and get a short 1280 × 704 clip, very slowly (experimental) | Wan2.2 5B on Karume (WebGPU) |
 
 The box does three things. Paste a link and it adds that model, with no model loaded it searches Hugging Face, and with one loaded it chats. Links from Hugging Face, ModelScope, GitHub and GitLab work, for a whole repository (Webia offers the sizes and picks Q4_K_M) or for one file. A model's `mmproj` file (what lets it see pictures or hear audio) is found and fetched with it.
 
@@ -66,6 +66,7 @@ The ready-to-download list is pinned to a commit, with each file's size and SHA-
 | Qwen3-TTS 1.7B Base | text to speech in a copied voice | 1.48 GB | Apache-2.0 |
 | SD-Turbo | pictures | 2.52 GB | Stability AI non-commercial |
 | MusicGen small | music | 659 MB | CC-BY-NC-4.0 |
+| Wan2.2 TI2V 5B (Karume) | video, experimental | 13.0 GB | Apache-2.0 |
 
 Any other llama.cpp GGUF model can be added from a link. Models over about 2 GB need the modern WebAssembly build (64-bit memory), which current Chrome, Edge, Safari and Firefox have; older browsers get a 32-bit build and Webia marks big files as too big there.
 
@@ -100,7 +101,7 @@ models/<file>.gguf        a GGUF copied in by hand (shown as a chat model)
 | Firefox | CPU | Webia keeps llama.cpp on Firefox's CPU, which is about ten times faster there than its WebGPU |
 | Brave | WebGPU or CPU | Saving into a picked folder is off by default |
 
-The menu at the top right picks Auto, WebGPU or CPU. Pictures need WebGPU.
+The menu at the top right picks Auto, WebGPU or CPU. Pictures and video need WebGPU.
 
 ## Tested
 
@@ -142,6 +143,7 @@ I looked for a video model that runs in a browser tab. The only candidate is Wan
 | `webia/lib/engines/llm.js` | wllama: chat, pictures in, `createTranscription`, `createSpeech` |
 | `webia/lib/engines/image.js`, `clip.js` | SD-Turbo: CLIP tokenizer, text encoder, one UNet step at sigma 14.6146, VAE decoder |
 | `webia/lib/engines/music.js` | MusicGen through transformers.js, fed from the model folder instead of the network |
+| `webia/lib/engines/video.js` | Wan2.2 through Karume, read as a local directory (byte ranges from the stick), turned into a WebM or MP4 |
 | `webia/lib/links.js` | reads Hugging Face, ModelScope, GitHub and GitLab links, groups quants and split files, pairs `mmproj` |
 | `webia/lib/library.js` | the three places models live: stick (`webia-serve`), picked folder, browser storage |
 | `serve/` | `webia-serve`, Go standard library only: static files with range requests and COOP/COEP, downloads, listing proxy, kit zip |

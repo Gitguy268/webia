@@ -107,3 +107,13 @@ test('models found in a folder: manifests, guessed folders and loose files', asy
   assert.equal(by.c.complete, false)
   assert.equal(list.length, 4)
 })
+
+test('GitHub: ordinary files come from raw, Git LFS pointers from media', async () => {
+  const fake = async (url) => new Response(JSON.stringify(url.endsWith('/repos/o/r') ? {default_branch: 'main'}
+    : {tree: [{type: 'blob', path: 'small.gguf', size: 627549}, {type: 'blob', path: 'big.gguf', size: 134}]}))
+  const r = await listFiles({host: 'github', repo: 'o/r'}, {fetch: fake})
+  assert.equal(r.files[0].url, 'https://raw.githubusercontent.com/o/r/main/small.gguf')
+  assert.equal(r.files[0].size, 627549)
+  assert.equal(r.files[1].url, 'https://media.githubusercontent.com/media/o/r/main/big.gguf')
+  assert.equal(r.files[1].size, undefined)
+})

@@ -3,37 +3,38 @@
 // Experimental and slow: on a MacBook Air M4 a 5-frame clip takes about 17
 // minutes (text encoder 1.5 min, 20 denoising steps 11 min, decoder 4 min).
 // Karume normally fetches its files from Hugging Face and keeps a copy in the
-// browser's cache. Here its fetch is answered from the model's own folder (the
-// USB stick, a picked folder or the browser's storage) and its cache is a
-// stand-in that keeps nothing, so the 13 GB are never copied a second time.
+// browser's cache. Here it reads them as a local directory instead: whole files
+// and byte ranges straight from the model's own folder (the USB stick, a picked
+// folder or the browser's storage), so the 13 GB are never copied.
 
 const KARUME = new URL('../../vendor/karume/', import.meta.url).href
 
-/** A CacheStorage that stores nothing. */
-const noCache = {
-  async open() {
-    return {async match() {}, async put() {}, async delete() { return false }, async keys() { return [] }, async matchAll() { return [] }}
-  },
-  async has() { return false },
-  async delete() { return false },
-  async keys() { return [] },
-  async match() {},
-}
-
-/** One file (or a byte range of it) from the model folder, as a fetch Response. */
-async function fileResponse(model, path, range) {
-  if (model.store.kind === 'stick') {
-    return fetch(model.store.url(model, path), range ? {headers: {Range: range}} : undefined)
+/**
+ * A Karume directory adapter over one repo's files in the model folder: whole files and exact
+ * byte ranges, read straight from the stick (HTTP range requests to webia-serve) or from a
+ * picked folder or the browser's storage (File.slice). Nothing is copied.
+ */
+function adapter(model, repo) {
+  const read = async (path, offset, length, signal) => {
+    const full = `${repo}/${path}`
+    if (model.store.kind === 'stick') {
+      const headers = length === undefined ? undefined : {Range: `bytes=${offset}-${offset + length - 1}`}
+      const r = await fetch(model.store.url(model, full), {headers, signal, cache: 'no-store'})
+      if (!r.ok) throw new Error(`${full}: the stick answered ${r.status}`)
+      const bytes = new Uint8Array(await r.arrayBuffer())
+      if (length !== undefined && bytes.length !== length) throw new Error(`${full}: got ${bytes.length} bytes at ${offset}, wanted ${length}`)
+      return bytes
+    }
+    const file = model.store.file(model, full)
+    const part = length === undefined ? file : file.slice(offset, offset + length)
+    const bytes = new Uint8Array(await part.arrayBuffer())
+    if (length !== undefined && bytes.length !== length) throw new Error(`${full}: the file is shorter than expected`)
+    return bytes
   }
-  const file = model.store.file(model, path)
-  const m = range && /bytes=(\d+)-(\d*)/.exec(range)
-  if (!m) return new Response(file, {headers: {'Content-Length': String(file.size)}})
-  const start = Number(m[1])
-  const end = m[2] ? Number(m[2]) : file.size - 1
-  return new Response(file.slice(start, end + 1), {
-    status: 206,
-    headers: {'Content-Range': `bytes ${start}-${end}/${file.size}`, 'Content-Length': String(end - start + 1)},
-  })
+  return {
+    readFile: (path, {signal} = {}) => read(path, 0, undefined, signal),
+    readFileRange: (path, offset, length, {signal} = {}) => read(path, offset, length, signal),
+  }
 }
 
 /**
@@ -43,26 +44,15 @@ async function fileResponse(model, path, range) {
  */
 export async function generateVideo({model, prompt, frames = 5, steps = 20, device, signal, onStatus = () => {}}) {
   if (!device.webgpu) throw new Error('Video needs WebGPU, which this browser does not have. Try Chrome, Edge or Safari 26.')
-  const {Ti2vPipeline, frameToRgba} = await import(`${KARUME}karume.js`)
-  const local = new Set(model.files.map((f) => f.path))
-  const fromFolder = async (input, init) => {
-    const url = new URL(typeof input === 'string' ? input : input.url)
-    const m = /^\/([^/]+\/[^/]+)\/resolve\/[^/]+\/(.+)$/.exec(url.pathname)
-    if (url.hostname === 'huggingface.co' && m) {
-      const path = `${m[1]}/${decodeURIComponent(m[2])}`
-      if (local.has(path)) {
-        const headers = new Headers(init?.headers ?? (typeof input === 'string' ? undefined : input.headers))
-        return fileResponse(model, path, headers.get('Range'))
-      }
-    }
-    return fetch(input, init)
-  }
+  const {Ti2vPipeline, frameToRgba, localDirectory} = await import(`${KARUME}karume.js`)
+  // The files sit under <repo>/<path>; the main repo holds karume.json, others are cross-repo parts.
+  const repos = [...new Set(model.files.map((f) => f.path.split('/').slice(0, 2).join('/')))]
+  const crossRepo = Object.fromEntries(repos.filter((r) => r !== model.repo)
+    .map((r) => [r, localDirectory(adapter(model, r), {label: `${model.name}: ${r}`})]))
+  const source = localDirectory(adapter(model, model.repo), {label: `${model.name}: ${model.repo}`, crossRepo})
 
   onStatus('Opening the video model')
-  const pipeline = await Ti2vPipeline.fromPretrained(
-    {repo: model.repo, revision: model.commit},
-    {quant: model.quant, fetch: fromFolder, caches: noCache, signal},
-  )
+  const pipeline = await Ti2vPipeline.fromPretrained(source, {quant: model.quant ?? 'f16+dit8', signal})
   const started = performance.now()
   const minutes = () => `${Math.round((performance.now() - started) / 60000)} min`
   try {

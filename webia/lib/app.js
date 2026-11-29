@@ -635,7 +635,8 @@ async function make(mode, text) {
       } else if (mode === 'video') {
         await releaseMedia()
         const {generateVideo, toVideoFile} = await import('./engines/video.js')
-        const clip = await generateVideo({model, prompt: text, frames: state.videoFrames, device: state.device, signal, onStatus: say})
+        const steps = Number(new URLSearchParams(location.search).get('videoSteps')) || 20 // fewer only for quick tests
+        const clip = await generateVideo({model, prompt: text, frames: state.videoFrames, steps, device: state.device, signal, onStatus: say})
         say('Making the video file')
         // A few frames last a fraction of a second at 24 fps, so each is held for 4 frame times.
         const file = await toVideoFile(clip, {hold: 4})

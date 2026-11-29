@@ -126,7 +126,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case strings.HasPrefix(p, "/api/"):
 		http.NotFound(w, r)
 	case strings.HasPrefix(p, "/models/"):
-		h.Set("Cache-Control", "no-cache")
+		// Never cached: the stick is the copy. A cached model would also fill the computer's
+		// disk, and a cached file makes the browser answer byte-range requests with all of it.
+		h.Set("Cache-Control", "no-store")
 		s.static(w, r, s.models, strings.TrimPrefix(p, "/models/"))
 	default:
 		h.Set("Cache-Control", "no-cache")

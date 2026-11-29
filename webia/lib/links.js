@@ -139,10 +139,21 @@ export function fileUrl(link, path, ref) {
   switch (link.host) {
     case 'hf': return `https://huggingface.co/${link.repo}/resolve/${encodeURIComponent(at ?? 'main')}/${enc(path)}`
     case 'modelscope': return `https://modelscope.cn/models/${link.repo}/resolve/${encodeURIComponent(at ?? 'master')}/${enc(path)}`
-    case 'github': return `https://media.githubusercontent.com/media/${link.repo}/${encodeURIComponent(at ?? 'HEAD')}/${enc(path)}`
+    case 'github': return `https://raw.githubusercontent.com/${link.repo}/${encodeURIComponent(at ?? 'HEAD')}/${enc(path)}`
     case 'gitlab': return `https://gitlab.com/api/v4/projects/${encodeURIComponent(link.repo)}/repository/files/${encodeURIComponent(path)}/raw?ref=${encodeURIComponent(at ?? 'HEAD')}&lfs=true`
     default: return link.url
   }
+}
+
+// A file in a GitHub repository is either stored as itself (served by raw.githubusercontent.com)
+// or through Git LFS, where the tree holds a pointer of about 130 bytes and the real file is on
+// media.githubusercontent.com. Each address answers 404 or the pointer for the other kind.
+const LFS_POINTER = 1024
+function githubFile(link, path, ref, size) {
+  if (size === undefined || size < LFS_POINTER) {
+    return {path, url: fileUrl(link, path, ref).replace('https://raw.githubusercontent.com/', 'https://media.githubusercontent.com/media/')}
+  }
+  return {path, size, url: fileUrl(link, path, ref)}
 }
 
 /** Whether a file name is a multimodal projector (images or audio in). */
@@ -260,12 +271,13 @@ export async function listFiles(link, {server = false, fetch: get = globalThis.f
     const repoInfo = await json(`https://api.github.com/repos/${link.repo}`)
     const ref = link.ref ?? repoInfo.default_branch ?? 'main'
     if (link.path) {
-      return {name: link.repo, page, ref, files: [{path: link.path, url: fileUrl(link, link.path, ref)}], needsServer: false}
+      const enc = link.path.split('/').map(encodeURIComponent).join('/')
+      const info = await json(`https://api.github.com/repos/${link.repo}/contents/${enc}?ref=${encodeURIComponent(ref)}`)
+      return {name: link.repo, page, ref, files: [githubFile(link, link.path, ref, info.size)], needsServer: false}
     }
     const tree = await json(`https://api.github.com/repos/${link.repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`)
-    let files = (tree.tree ?? []).filter((t) => t.type === 'blob' && /\.gguf$/i.test(t.path)).map((t) => ({
-      path: t.path, url: fileUrl(link, t.path, ref), // sizes of LFS files are not in the tree
-    }))
+    let files = (tree.tree ?? []).filter((t) => t.type === 'blob' && /\.gguf$/i.test(t.path))
+      .map((t) => githubFile(link, t.path, ref, t.size))
     let note
     if (!files.length) {
       // Most GitHub-hosted models are release files (repos cap files at 100 MB).

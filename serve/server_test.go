@@ -84,6 +84,9 @@ func TestRangeAndTraversal(t *testing.T) {
 	if w.Code != http.StatusPartialContent || w.Body.String() != "234" {
 		t.Fatalf("range: %d %q", w.Code, w.Body.String())
 	}
+	if cc := w.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("models must not be cached by the browser, got %q", cc)
+	}
 	for _, p := range []string{"/models/../secret.txt", "/../secret.txt", "/models/%2e%2e/secret.txt"} {
 		w = do(s, "GET", p, nil, nil)
 		if strings.Contains(w.Body.String(), "no") && w.Code == 200 {
