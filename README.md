@@ -31,10 +31,10 @@ The box does three things. Paste a link and it adds that model, with no model lo
 
 ## Start
 
-I haven't published a release yet, so for now the kit is built from this repository. You need Go 1.24 or newer.
+Webia isn't published yet, so the kit is built from this folder. You need Go 1.24 or newer.
 
 ```sh
-git clone https://github.com/Gitguy268/webia && cd webia
+cd /path/to/webia
 sh scripts/build.sh      # builds bin/webia-serve for Mac, Windows and Linux
 ./start.command          # Mac; start.bat on Windows, sh start.sh on Linux
 ```
@@ -88,7 +88,7 @@ models/<file>.gguf        a GGUF copied in by hand (shown as a chat model)
 | any server + picked folder (Firefox, Safari, Brave) | the picked folder | the browser's own storage |
 | any server, no folder | the browser's own storage | the browser's own storage |
 
-`webia-serve` also lists ModelScope repositories and fetches GitHub release files, because those two hosts don't let a web page do it. Without it, Webia asks for a direct file link, or for the file to be dropped on the page.
+`webia-serve` also lists ModelScope repositories and fetches GitHub release files, because those two hosts don't let a web page do it. It sends model files with `no-store`, so the browser keeps no copy of what is on the stick. Without it, Webia asks for a direct file link, or for the file to be dropped on the page.
 
 </details>
 
@@ -105,32 +105,44 @@ The menu at the top right picks Auto, WebGPU or CPU. Pictures and video need Web
 
 ## Tested
 
-On a MacBook Air M4 (16 GB), 2026-11-26. These used Playwright 1.65.1 and real model downloads.
+On a MacBook Air M4 (16 GB), 2026-11-26 to 29. These used Playwright 1.65.1 and real model downloads.
 
 | What | Result |
 |---|---|
 | `webia-serve` unit tests (range, headers, host and origin checks, resumable checked download, kit zip, path escapes) | pass |
-| Link and folder unit tests (`node --test tests/unit/`) | pass, 10 |
+| Link and folder unit tests (`node --test tests/unit/`) | pass, 11 |
 | SmolLM2 chat via `webia-serve`, Chromium, WebGPU | answers |
 | Qwen3.5 0.8B about a picture of a red circle | "A red circle with a white cross inside" |
 | Qwen3-ASR on a spoken English sentence | word for word, with "Webia" heard as "Weeby" |
 | LFM3-Omni speaking a sentence, then Qwen3-ASR on its output | transcribed back exactly |
+| Qwen3-TTS with a reference recording, then Qwen3-ASR on its output | spoke the sentence (heard back with "Webia" as "Wavia") |
+| Switching chat, image, chat, music, chat in one page | each answers |
 | SD-Turbo, 512 × 512, Chromium WebGPU | about 20 s with loading, recognisable pictures |
 | MusicGen small, 10 s | 30 s to make, tonal (notes C, F, G), not noise |
 | Hosted with a plain server, model in browser storage, Chromium | answers, threads on after the service worker reload |
 | Picked stick folder, Firefox (CPU, 8 threads) and WebKit (WebGPU) | answers |
 | Kit zip unpacked onto an exFAT disk image, started with `start.command`, model downloaded onto it | answers; a second stick takes the next port |
+| Wan2.2 video, 5 frames, read from the stick, Chromium WebGPU | 17.5 minutes, a recognisable cat |
+| Live pasted links (`node tests/live/links.mjs`): Hugging Face, ModelScope, GitHub, GitLab, a GitHub release file through `webia-serve` | pass, 8 of 8 |
 
 | Not tested | Why |
 |---|---|
 | Windows and Linux start files, on real machines | no Windows or Linux computer here; the programs build and the scripts parse |
 | A real USB stick on another computer | only an exFAT disk image on this Mac |
-| Qwen3-TTS voice copying | not run yet |
+| Video longer than 5 frames | not run; the times in the menu are estimates |
+| Whether the Qwen3-TTS voice sounds like the reference | not judged |
+| Double-clicking `start.command` in Finder | it was run from a shell, so the Gatekeeper prompt was not seen |
 | Safari itself (only Playwright's WebKit) | |
 
 ## Video
 
-I looked for a video model that runs in a browser tab. The only candidate is Wan2.2 TI2V 5B converted for the [Karume](https://github.com/hdae/karume) WebGPU runtime (MIT). Its own model card reports 6.5 minutes for a 33-frame clip on an RTX 5070 Ti, it accepts only 1280 × 704, and it needs about 11 GB of downloads. VIDEO_RESULT
+Video works, but it is experimental and slow. The model is Wan2.2 TI2V 5B converted for the [Karume](https://github.com/hdae/karume) WebGPU runtime (MIT). It makes 1280 × 704 only, needs a 13 GB download and a GPU with room for about 10 GB of buffers, and a short clip takes many minutes.
+
+<p align="center"><img src="docs/screenshots/video-frames.jpg" alt="Three frames of a video of a cat on grass, made in a browser tab" width="820"></p>
+
+The frames above are from "A cat walks on the grass, realistic style." on a MacBook Air M4: 5 frames, 20 steps, 17.5 minutes. A faint grid pattern is visible. Five frames is a fifth of a second at 24 fps, so Webia plays them at a quarter of the speed. Longer clips (9 or 17 frames) are offered with estimated times, which I haven't measured. The saved WebM has no duration, so the player shows 0:00 and can't scrub.
+
+Webia gives Karume the model as a local directory: byte ranges read from the stick (or from a picked folder), so the 13 GB are not copied into the browser.
 
 ## How it works
 

@@ -14,7 +14,7 @@ import (
 // the new stick downloads its own.
 var kitEntries = []string{
 	"webia", "bin", "start.command", "start.bat", "start.sh",
-	"README.md", "LICENSE", "NOTICE.md", "models/README.txt",
+	"README.md", "LICENSE", "NOTICE.md", "models/README.txt", "docs",
 }
 
 // kit streams a zip of this stick's Webia (without models), so one stick can
