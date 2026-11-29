@@ -5,9 +5,14 @@ case "$(uname -m)" in
   arm64) BIN=bin/webia-serve-mac-arm64 ;;
   *) BIN=bin/webia-serve-mac-x64 ;;
 esac
+# A fresh copy of the source has no programs yet: build them if Go is here.
+if [ ! -f "$BIN" ] && [ -f scripts/build.sh ] && command -v go >/dev/null 2>&1; then
+  echo "First start: building Webia's program (this takes a minute)..."
+  sh scripts/build.sh
+fi
 if [ ! -f "$BIN" ]; then
   echo "Webia's program for this Mac is missing ($BIN)."
-  echo "Download the USB kit again, or build it with: sh scripts/build.sh"
+  echo "Copy the USB kit again, or install Go (https://go.dev/dl) and start this once more."
   read -r _
   exit 1
 fi

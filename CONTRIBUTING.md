@@ -8,7 +8,7 @@ You need Go 1.24 or newer and Node 24 or newer. The website has no build step.
 
 ```sh
 go test ./...
-node --test tests/unit/
+node --test tests/unit/*.test.mjs
 sh scripts/build.sh          # webia-serve for every platform, into bin/
 ./start.command              # or start.sh / start.bat
 ```

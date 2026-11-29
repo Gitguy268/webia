@@ -5,7 +5,7 @@ import {READY} from './catalog-data.js'
 import {StickStore, FolderStore, BrowserStore, browserSpace} from './library.js'
 import {parseLink, isBareRepo, listFiles, groupGguf, modelId} from './links.js'
 import {searchHub, short, kindOf} from './hf.js'
-import {formatSize, encodeWav} from './gguf.js'
+import {formatSize, encodeWav} from './audio.js'
 import * as llm from './engines/llm.js'
 
 const $ = (s, root = document) => root.querySelector(s)

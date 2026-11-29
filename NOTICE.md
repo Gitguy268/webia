@@ -12,7 +12,7 @@ Webia is MIT licensed (see `LICENSE`). It ships the following third-party code, 
 
 One local change: in `webia/vendor/wllama/wllama.js` the worker thread pool is created with `2 * threads + 4` workers instead of `threads`, so the extra threads that llama.cpp's image and audio encoders start always find a worker (otherwise the request hangs). Re-apply it after updating wllama.
 
-`webia/lib/sha256.js` and `webia/lib/gguf.js` come from my own [textarea](https://github.com/Gitguy268/textarea) project (MIT). `webia/lib/engines/clip.js` is a new implementation of CLIP's byte-pair tokenizer, checked token for token against transformers.js.
+`webia/lib/sha256.js` and `webia/lib/audio.js` are trimmed from my own [textarea](https://github.com/Gitguy268/textarea) project (MIT). `webia/lib/engines/clip.js` is a new implementation of CLIP's byte-pair tokenizer, checked token for token against transformers.js.
 
 ## Ideas from other projects
 

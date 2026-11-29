@@ -31,17 +31,18 @@ The box does three things. Paste a link and it adds that model, with no model lo
 
 ## Start
 
-Webia isn't published yet, so the kit is built from this folder. You need Go 1.24 or newer.
+There is no release download yet, so the kit is built from the source. You need Go 1.24 or newer.
 
 ```sh
-cd /path/to/webia
-sh scripts/build.sh      # builds bin/webia-serve for Mac, Windows and Linux
+git clone https://github.com/Gitguy268/webia && cd webia
 ./start.command          # Mac; start.bat on Windows, sh start.sh on Linux
 ```
 
+The first start builds `webia-serve`. `sh scripts/build.sh` builds it for Mac, Windows and Linux at once, which a stick needs.
+
 Your browser opens at `http://localhost:7377`. Click a model under Models, or paste a model link in the box.
 
-To make a USB stick, format it exFAT and copy this folder onto it (or, with Webia running, open USB setup and download the kit zip). On any other computer, plug it in and double-click `start.command` or `start.bat`. The page [webia/setup.html](webia/setup.html) walks through it step by step, with the Gatekeeper and SmartScreen prompts.
+To make a USB stick, run `sh scripts/build.sh`, format the stick exFAT and copy this folder onto it (or, with Webia running, open USB setup and download the kit zip). On any other computer, plug it in and double-click `start.command` or `start.bat`. The page [webia/setup.html](webia/setup.html) walks through it step by step, with the Gatekeeper and SmartScreen prompts.
 
 <details>
 <summary>Without the start file</summary>
@@ -110,7 +111,7 @@ On a MacBook Air M4 (16 GB), 2026-11-26 to 29. These used Playwright 1.65.1 and 
 | What | Result |
 |---|---|
 | `webia-serve` unit tests (range, headers, host and origin checks, resumable checked download, kit zip, path escapes) | pass |
-| Link and folder unit tests (`node --test tests/unit/`) | pass, 11 |
+| Unit tests for links, folders and helpers (`node --test tests/unit/*.test.mjs`) | pass, 16 |
 | SmolLM2 chat via `webia-serve`, Chromium, WebGPU | answers |
 | Qwen3.5 0.8B about a picture of a red circle | "A red circle with a white cross inside" |
 | Qwen3-ASR on a spoken English sentence | word for word, with "Webia" heard as "Weeby" |

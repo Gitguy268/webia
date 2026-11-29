@@ -2,8 +2,8 @@
 //
 // crypto.subtle.digest wants every byte in one buffer, which for a 666 MB model
 // is 666 MB of memory on top of the model itself. This takes the file as it
-// streams past instead. It is checked against crypto.subtle in
-// tests/unit/sha256.test.js.
+// streams past instead. It is checked against Node's own SHA-256 in
+// tests/unit/helpers.test.mjs.
 
 const K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -98,25 +98,4 @@ export class Sha256 {
     h[6] += g
     h[7] += k
   }
-}
-
-/**
- * The SHA-256 of a Blob or File, read as a stream.
- *
- * @param {Blob} blob
- * @param {{onBytes?: (done: number) => void, signal?: AbortSignal}} [options]
- */
-export async function hashBlob(blob, {onBytes = () => {}, signal} = {}) {
-  const hash = new Sha256()
-  const reader = blob.stream().getReader()
-  let done = 0
-  for (;;) {
-    signal?.throwIfAborted()
-    const {done: end, value} = await reader.read()
-    if (end) break
-    hash.update(value)
-    done += value.length
-    onBytes(done)
-  }
-  return hash.hex()
 }

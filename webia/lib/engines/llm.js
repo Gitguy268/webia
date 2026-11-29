@@ -5,7 +5,7 @@
 // handed over as Blobs (files on the stick or in the browser's storage), so
 // nothing is copied before llama.cpp reads them.
 
-import {encodeWav, cleanTranscript, windows, SAMPLE_RATE} from '../gguf.js'
+import {encodeWav, cleanTranscript, windows, SAMPLE_RATE} from '../audio.js'
 
 const VENDOR = new URL('../../vendor/wllama/', import.meta.url).href
 

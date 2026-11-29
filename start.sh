@@ -5,6 +5,11 @@ case "$(uname -m)" in
   aarch64|arm64) BIN=bin/webia-serve-linux-arm64 ;;
   *) BIN=bin/webia-serve-linux-x64 ;;
 esac
+# A fresh copy of the source has no programs yet: build them if Go is here.
+if [ ! -f "$BIN" ] && [ -f scripts/build.sh ] && command -v go >/dev/null 2>&1; then
+  echo "First start: building Webia's program (this takes a minute)..."
+  sh scripts/build.sh
+fi
 if [ ! -f "$BIN" ]; then
   echo "Webia's program for this computer is missing ($BIN)."
   exit 1

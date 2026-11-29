@@ -1,0 +1,11 @@
+# A stick moves between computers: start files keep the line endings their shell needs.
+*.sh text eol=lf
+*.command text eol=lf
+*.bat text eol=crlf
+*.wasm binary
+*.krm binary
+*.png binary
+*.jpg binary
+# Vendored and generated files: keep them out of language statistics and diffs.
+webia/vendor/** linguist-vendored
+webia/lib/catalog-data.js linguist-generated

@@ -2,7 +2,7 @@
 
 ## How you tested it
 
-- [ ] `go test ./...` and `node --test tests/unit/` pass
+- [ ] `go test ./...` and `node --test tests/unit/*.test.mjs` pass
 - [ ] `gofmt -l .` prints nothing
 - [ ] Tried in: Chrome / Safari / Firefox
 - [ ] Tried from: the stick (start file) / a picked folder / this browser
