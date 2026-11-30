@@ -18,12 +18,14 @@ Webia is a simpler take on my [LvW-harness](https://github.com/Gitguy268/LvW-har
 
 | Mode | What you do | Runs on |
 |---|---|---|
-| Chat | Ask anything, and add a picture to ask about it | llama.cpp (wllama) |
+| Chat | Ask anything, and add a picture to ask about it | llama.cpp (wllama), or [omni.cpp](https://github.com/Gitguy268/omni.cpp) |
 | Hear | Record or drop audio and get the text | llama.cpp audio models |
 | Speak | Type text and hear it read out, in a built-in voice or one copied from a short recording | llama.cpp voice models |
 | Image | Describe a picture and get a 512 × 512 image | SD-Turbo on ONNX Runtime Web (WebGPU) |
 | Music | Describe music and get a 10 second clip | MusicGen on transformers.js |
 | Video | Describe a scene and get a short 1280 × 704 clip, very slowly (experimental) | Wan2.2 5B on Karume (WebGPU) |
+
+The **Engine** menu in the header picks what runs GGUF models in Chat, Hear and Speak: llama.cpp through wllama (the default) or omni.cpp's WebAssembly build. Both stay in the tab. omni uses its WebGPU build when the browser has a GPU, memory64 and JSPI (recent Chrome), and its CPU build otherwise. A model folder can ask for omni with `"engine": "omni"` in its `webia.json`. omni doesn't take audio inside a chat or copy a voice from a recording; those need llama.cpp.
 
 The box does three things. Paste a link and it adds that model, with no model loaded it searches Hugging Face, and with one loaded it chats. Links from Hugging Face, ModelScope, GitHub and GitLab work, for a whole repository (Webia offers the sizes and picks Q4_K_M) or for one file. A model's `mmproj` file (what lets it see pictures or hear audio) is found and fetched with it.
 
@@ -154,6 +156,7 @@ Webia gives Karume the model as a local directory: byte ranges read from the sti
 |---|---|
 | `webia/index.html`, `webia/lib/app.js` | the page: box, modes, models panel, conversation |
 | `webia/lib/engines/llm.js` | wllama: chat, pictures in, `createTranscription`, `createSpeech` |
+| `webia/lib/engines/omni.js` | omni.cpp's worker (`webia/vendor/omni/`), with the same calls as `llm.js` |
 | `webia/lib/engines/image.js`, `clip.js` | SD-Turbo: CLIP tokenizer, text encoder, one UNet step at sigma 14.6146, VAE decoder |
 | `webia/lib/engines/music.js` | MusicGen through transformers.js, fed from the model folder instead of the network |
 | `webia/lib/engines/video.js` | Wan2.2 through Karume, read as a local directory (byte ranges from the stick), turned into a WebM or MP4 |

@@ -6,7 +6,8 @@ import {StickStore, FolderStore, BrowserStore, browserSpace} from './library.js'
 import {parseLink, isBareRepo, listFiles, groupGguf, modelId} from './links.js'
 import {searchHub, short, kindOf} from './hf.js'
 import {formatSize, encodeWav} from './audio.js'
-import * as llm from './engines/llm.js'
+import * as wllama from './engines/llm.js'
+import * as omni from './engines/omni.js'
 
 const $ = (s, root = document) => root.querySelector(s)
 const el = (tag, props = {}, ...kids) => {
@@ -22,10 +23,13 @@ const el = (tag, props = {}, ...kids) => {
   return n
 }
 
+// GGUF models run on llama.cpp (wllama) or omni.cpp, both in the tab; `llm` is the one in use.
+let llm = wllama
+
 const MODES = {
-  chat: {placeholder: 'Ask anything, search models, or paste a model link', engines: ['gguf']},
-  hear: {placeholder: 'Press the microphone, or add an audio file, to turn speech into text', engines: ['gguf']},
-  speak: {placeholder: 'Type something to hear it read out loud', engines: ['gguf']},
+  chat: {placeholder: 'Ask anything, search models, or paste a model link', engines: ['gguf', 'omni']},
+  hear: {placeholder: 'Press the microphone, or add an audio file, to turn speech into text', engines: ['gguf', 'omni']},
+  speak: {placeholder: 'Type something to hear it read out loud', engines: ['gguf', 'omni']},
   image: {placeholder: 'Describe a picture to make', engines: ['sdturbo']},
   music: {placeholder: 'Describe some music, e.g. "calm piano with soft rain"', engines: ['musicgen']},
   video: {placeholder: 'Describe a short video, e.g. "a cat walks on the grass"', engines: ['karume']},
@@ -64,6 +68,7 @@ const state = {
   models: [],
   mode: 'chat',
   backend: prefs.get('backend', 'auto'),
+  runner: prefs.get('runner', 'wllama'), // wllama | omni
   picked: prefs.get('picked', {}), // mode -> "store:id"
   history: [], // chat messages for the model
   attachment: null, // {kind: 'image'|'audio', name, data: ArrayBuffer, url}
@@ -84,6 +89,7 @@ async function start() {
   wire()
   setMode(prefs.get('mode', 'chat'))
   $('#backend').value = state.backend
+  $('#runner').value = state.runner
   if (!state.device.webgpu) $('#backend option[value="webgpu"]').textContent = 'WebGPU (not here)'
   await refreshModels()
   const params = new URLSearchParams(location.search)
@@ -303,6 +309,11 @@ function wire() {
     prefs.set('backend', state.backend)
     llm.unload().then(renderStatus)
   })
+  $('#runner').addEventListener('change', (e) => {
+    state.runner = e.target.value
+    prefs.set('runner', state.runner)
+    llm.unload().then(renderStatus)
+  })
   $('#open-models').addEventListener('click', openModels)
   $('#pick-folder').addEventListener('click', () => pickFolder().catch(toastError))
   $('#folder-input').addEventListener('change', async (e) => {
@@ -454,13 +465,19 @@ async function run(task) {
 /** Load the model for a mode, saying how far along it is. */
 async function ensureLoaded(model, say) {
   const key = keyOf(model)
+  // A model folder can ask for omni (webia.json "engine": "omni"); otherwise the Engine menu decides.
+  const next = model.engine === 'omni' || state.runner === 'omni' ? omni : wllama
+  if (next !== llm) {
+    await llm.unload()
+    llm = next
+  }
   if (llm.loaded()?.key === key && state.loadedBackend === state.backend) return
   const paths = model.files.map((f) => f.path).filter((p) => /\.gguf$/i.test(p))
   say(`Reading ${model.name} from ${placeName(model.store)}`)
   const blobs = await model.store.blobs(model, paths, (done, total) => say(`Reading ${model.name}: ${Math.round((done / Math.max(total, 1)) * 100)}%`))
   say(`Starting ${model.name}`)
   await releaseMedia()
-  await llm.load({key, blobs, backend: state.backend})
+  await llm.load({key, blobs, names: paths, backend: state.backend})
   state.loadedBackend = state.backend
 }
 
