@@ -6,7 +6,7 @@ Webia is MIT licensed (see `LICENSE`). It ships the following third-party code, 
 |---|---|---|---|---|
 | [wllama](https://github.com/ngxson/wllama) | 3.13.0 (`@wllama/wllama`, `@wllama/wllama-compat`) | MIT | `webia/vendor/wllama/` | llama.cpp for the browser: chat, pictures in, speech to text, text to speech |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) (inside wllama's wasm) | as built by wllama 3.13.0 | MIT | `webia/vendor/wllama/*.wasm` | the model runtime |
-| [omni.cpp](https://github.com/Gitguy268/omni.cpp) | web build from branch `speed` at c9e7ff0 | MIT | `webia/vendor/omni/` (its bundled licences in `licenses/`) | the other GGUF engine (Engine › omni.cpp): chat, pictures in, speech to text, text to speech; a CPU build and a WebGPU build |
+| [omni.cpp](https://github.com/Gitguy268/omni.cpp) | web build of 0.1.1 (commit c092075; `sh scripts/build-web.sh` in omni.cpp) | MIT | `webia/vendor/omni/` (its bundled licences in `licenses/`) | the other GGUF engine (Engine › omni.cpp): chat, pictures in, speech to text, text to speech; a CPU build and a WebGPU build |
 | [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | 1.22.0-dev.20250409-89f8206ba4 | MIT | `webia/vendor/ai/ort*` | runs SD-Turbo and MusicGen |
 | [transformers.js](https://github.com/huggingface/transformers.js) | 3.8.1, bundled with esbuild | Apache-2.0 | `webia/vendor/ai/transformers.js` | MusicGen pipeline and tokenizer |
 | [Karume](https://github.com/hdae/karume) | `@karume/models` 0.24.0 (JSR), bundled with esbuild | MIT | `webia/vendor/karume/` | WebGPU runtime for the Wan2.2 video model |
