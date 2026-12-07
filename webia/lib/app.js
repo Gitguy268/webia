@@ -8,6 +8,7 @@ import {searchHub, short, kindOf} from './hf.js'
 import {formatSize, encodeWav} from './audio.js'
 import * as wllama from './engines/llm.js'
 import * as omni from './engines/omni.js'
+import * as native from './engines/native.js'
 
 const $ = (s, root = document) => root.querySelector(s)
 const el = (tag, props = {}, ...kids) => {
@@ -68,7 +69,8 @@ const state = {
   models: [],
   mode: 'chat',
   backend: prefs.get('backend', 'auto'),
-  runner: prefs.get('runner', 'wllama'), // wllama | omni
+  runner: prefs.get('runner', 'wllama'), // wllama | omni | native
+  native: prefs.get('native', 'mistralrs'), // which native engine, when runner is native
   picked: prefs.get('picked', {}), // mode -> "store:id"
   history: [], // chat messages for the model
   attachment: null, // {kind: 'image'|'audio', name, data: ArrayBuffer, url}
@@ -89,7 +91,16 @@ async function start() {
   wire()
   setMode(prefs.get('mode', 'chat'))
   $('#backend').value = state.backend
+  if (!state.stores.stick) {
+    // Native engines are programs webia-serve starts, so a hosted copy can't offer them.
+    const opt = $('#runner option[value="native"]')
+    opt.disabled = true
+    opt.textContent = 'Native (USB stick only)'
+    if (state.runner === 'native') state.runner = 'wllama'
+  }
   $('#runner').value = state.runner
+  $('#native').value = state.native
+  $('#native-pick').hidden = state.runner !== 'native'
   if (!state.device.webgpu) $('#backend option[value="webgpu"]').textContent = 'WebGPU (not here)'
   await refreshModels()
   const params = new URLSearchParams(location.search)
@@ -312,6 +323,12 @@ function wire() {
   $('#runner').addEventListener('change', (e) => {
     state.runner = e.target.value
     prefs.set('runner', state.runner)
+    $('#native-pick').hidden = state.runner !== 'native'
+    llm.unload().then(renderStatus)
+  })
+  $('#native').addEventListener('change', (e) => {
+    state.native = e.target.value
+    prefs.set('native', state.native)
     llm.unload().then(renderStatus)
   })
   $('#open-models').addEventListener('click', openModels)
@@ -466,13 +483,23 @@ async function run(task) {
 async function ensureLoaded(model, say) {
   const key = keyOf(model)
   // A model folder can ask for omni (webia.json "engine": "omni"); otherwise the Engine menu decides.
-  const next = model.engine === 'omni' || state.runner === 'omni' ? omni : wllama
+  // Native engines only chat; Hear and Speak stay in the tab.
+  const next = model.engine === 'omni' ? omni
+    : state.runner === 'native' && state.mode === 'chat' ? native
+      : state.runner === 'omni' ? omni : wllama
   if (next !== llm) {
     await llm.unload()
     llm = next
   }
-  if (llm.loaded()?.key === key && state.loadedBackend === state.backend) return
   const paths = model.files.map((f) => f.path).filter((p) => /\.gguf$/i.test(p))
+  if (llm === native) {
+    if (model.store?.kind !== 'stick' && state.native !== 'strata') {
+      throw new Error('Native engines read models from the USB stick, and this model is in the browser or a picked folder.')
+    }
+    await releaseMedia()
+    return native.load({key, engine: state.native, path: paths.find((p) => !/mmproj/i.test(p)), say})
+  }
+  if (llm.loaded()?.key === key && state.loadedBackend === state.backend) return
   say(`Reading ${model.name} from ${placeName(model.store)}`)
   const blobs = await model.store.blobs(model, paths, (done, total) => say(`Reading ${model.name}: ${Math.round((done / Math.max(total, 1)) * 100)}%`))
   say(`Starting ${model.name}`)
