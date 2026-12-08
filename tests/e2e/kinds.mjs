@@ -44,6 +44,37 @@ try {
     console.log('speak:', results.speak)
     await page.screenshot({path: `${OUT}/speak.png`})
   }
+  if (only.includes('clone')) {
+    await ready(page, 'LvW-Clone', 1800000)
+    await page.click('.modes button[data-mode=speak]')
+    await page.setInputFiles('#attach-file', process.env.CLONE_REF ?? `${MEDIA}/speech.wav`)
+    await page.waitForSelector('#attachment:not([hidden])')
+    await page.fill('#q', process.env.CLONE_TEXT ?? 'Hello from Webia. This copied voice runs in your browser.')
+    const t0 = Date.now()
+    await page.keyboard.press('Enter')
+    results.clone = await answer(page, 1200000)
+    console.log('clone:', results.clone, `${((Date.now() - t0) / 1000).toFixed(1)} s`)
+    const {writeFileSync} = await import('node:fs')
+    for (const [sel, name] of [['audio', 'clone.wav'], ['a[download="webia-cleaned-sample.wav"]', 'clone-cleaned.wav']]) {
+      const el = page.locator(`.msg.assistant ${sel}`).last()
+      const src = await (sel === 'audio' ? el.getAttribute('src') : el.getAttribute('href')).catch(() => null)
+      if (!src) continue
+      const b64 = await page.evaluate(async (u) => { const b = new Uint8Array(await (await fetch(u)).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s) }, src)
+      writeFileSync(`${OUT}/${name}`, Buffer.from(b64, 'base64'))
+      console.log(name, 'bytes', Buffer.from(b64, 'base64').length)
+    }
+    await page.screenshot({path: `${OUT}/clone.png`})
+    // Again with the cleaner switched on (the checkbox under the answer; off by default)
+    await page.locator('.msg.assistant label:has-text("Clean voice samples first") input').last().check()
+    await page.setInputFiles('#attach-file', process.env.CLONE_REF ?? `${MEDIA}/speech.wav`)
+    await page.waitForSelector('#attachment:not([hidden])')
+    await page.fill('#q', process.env.CLONE_TEXT ?? 'Hello from Webia. This copied voice runs in your browser.')
+    await page.keyboard.press('Enter')
+    results.cloneCleaned = await answer(page, 1200000)
+    const cleanedLink = await page.locator('.msg.assistant a[download="webia-cleaned-sample.wav"]').count()
+    console.log('clone with cleaner:', results.cloneCleaned, 'cleaned-sample link:', cleanedLink)
+    await page.screenshot({path: `${OUT}/clone-cleaned.png`})
+  }
   if (only.includes('image')) {
     await ready(page, 'SD-Turbo', 1200000)
     await page.click('.modes button[data-mode=image]')

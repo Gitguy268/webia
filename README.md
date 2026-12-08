@@ -20,7 +20,7 @@ Webia is a simpler take on my [LvW-harness](https://github.com/Gitguy268/LvW-har
 |---|---|---|
 | Chat | Ask anything, and add a picture to ask about it | llama.cpp (wllama), or [omni.cpp](https://github.com/Gitguy268/omni.cpp) |
 | Hear | Record or drop audio and get the text | llama.cpp audio models |
-| Speak | Type text and hear it read out, in a built-in voice or one copied from a short recording | llama.cpp voice models |
+| Speak | Type text and hear it read out, in a built-in voice or one copied from a short recording | llama.cpp voice models, ZONOS3-Mini (WebGPU) |
 | Image | Describe a picture and get a 512 × 512 image | SD-Turbo on ONNX Runtime Web (WebGPU) |
 | Music | Describe music and get a 10 second clip | MusicGen on transformers.js |
 | Video | Describe a scene and get a short 1280 × 704 clip, very slowly (experimental) | Wan2.2 5B on Karume (WebGPU) |
@@ -67,6 +67,7 @@ The ready-to-download list is pinned to a commit, with each file's size and SHA-
 | Qwen3-ASR 0.6B | speech to text | 1.02 GB | Apache-2.0 |
 | LFM3-Omni 2B | text to speech, also chat | 1.61 GB | LFM Open License v1.0 |
 | Qwen3-TTS 1.7B Base | text to speech in a copied voice | 1.48 GB | Apache-2.0 |
+| LvW-Clone (ZONOS3-Mini) | text to speech in a copied voice, 43 languages, WebGPU | 0.99 GB | Apache-2.0 |
 | SD-Turbo | pictures | 2.52 GB | Stability AI non-commercial |
 | MusicGen small | music | 659 MB | CC-BY-NC-4.0 |
 | Wan2.2 TI2V 5B (Karume) | video, experimental | 13.0 GB | Apache-2.0 |
@@ -119,6 +120,7 @@ On a MacBook Air M4 (16 GB), 2026-11-26 to 29. These used Playwright 1.65.1 and 
 | Qwen3-ASR on a spoken English sentence | word for word, with "Webia" heard as "Weeby" |
 | LFM3-Omni speaking a sentence, then Qwen3-ASR on its output | transcribed back exactly |
 | Qwen3-TTS with a reference recording, then Qwen3-ASR on its output | spoke the sentence (heard back with "Webia" as "Wavia") |
+| LvW-Clone with a noisy reference, cleaner off and on, from the stick and from browser storage, Chromium WebGPU | speaks in the copied voice; the cleaned sample can be saved |
 | Switching chat, image, chat, music, chat in one page | each answers |
 | SD-Turbo, 512 × 512, Chromium WebGPU | about 20 s with loading, recognisable pictures |
 | MusicGen small, 10 s | 30 s to make, tonal (notes C, F, G), not noise |
@@ -159,6 +161,7 @@ Webia gives Karume the model as a local directory: byte ranges read from the sti
 | `webia/lib/engines/omni.js` | omni.cpp's worker (`webia/vendor/omni/`), with the same calls as `llm.js` |
 | `webia/lib/engines/image.js`, `clip.js` | SD-Turbo: CLIP tokenizer, text encoder, one UNet step at sigma 14.6146, VAE decoder |
 | `webia/lib/engines/music.js` | MusicGen through transformers.js, fed from the model folder instead of the network |
+| `webia/lib/engines/zonos3.js` | LvW-Clone: the optional cleaner (audio.cpp WebAssembly on WebGPU), then ZONOS3-Mini's web engine in speaker-embedding mode |
 | `webia/lib/engines/video.js` | Wan2.2 through Karume, read as a local directory (byte ranges from the stick), turned into a WebM or MP4 |
 | `webia/lib/links.js` | reads Hugging Face, ModelScope, GitHub and GitLab links, groups quants and split files, pairs `mmproj` |
 | `webia/lib/library.js` | the three places models live: stick (`webia-serve`), picked folder, browser storage |

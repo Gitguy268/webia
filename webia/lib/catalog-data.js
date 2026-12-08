@@ -247,6 +247,1057 @@ export const READY = [
     "size": 659375436
   },
   {
+    "id": "lvw-clone",
+    "kind": "speak",
+    "name": "LvW-Clone (ZONOS3-Mini)",
+    "engine": "zonos3",
+    "repo": "Lucasgitguy-co/LvW-Clone-GGUF",
+    "host": "hf",
+    "commit": "beeab6332a22c2519d30979b99e6097c8da1b07d",
+    "zonosCommit": "2921b8821772b0bd10a04456863d21abf9d2f283",
+    "licence": "Apache-2.0",
+    "needsGpu": true,
+    "does": "Speaks in the voice of a short recording you add, in 43 languages. An optional cleaner can tidy a noisy sample first. Needs WebGPU.",
+    "files": [
+      {
+        "path": "cleaner/lvw-clone-cleaner-f16.gguf",
+        "size": 5016288,
+        "sha256": "52b4340fdeffcf48cddd4dda3cf4af7ac67115b25a07016ec69bd44be12c5169",
+        "url": "https://huggingface.co/Lucasgitguy-co/LvW-Clone-GGUF/resolve/beeab6332a22c2519d30979b99e6097c8da1b07d/lvw-clone-cleaner-f16.gguf"
+      },
+      {
+        "path": "web/backbone/manifest.json",
+        "size": 33646,
+        "sha256": "f814bd3f85cf039b99492f1fce92580adee9b879649bb18ee6d9c52411cd6362",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/backbone/manifest.json",
+        "streamed": true
+      },
+      {
+        "path": "web/backbone/shard-000.bin",
+        "size": 101007360,
+        "sha256": "90a46772c8b081ad5df4ce63a48d2ef16630fab8e96f547093603bc860b1dc30",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/backbone/shard-000.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/backbone/shard-001.bin",
+        "size": 65155584,
+        "sha256": "c0516d4e20f421ee92b4ec87449f48d89ad266f39408e36ba1aca572e64a8c69",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/backbone/shard-001.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/backbone/shard-002.bin",
+        "size": 54345984,
+        "sha256": "9eed55b5cf23af6b88c73cd485b6bbf1fdffbbb51212511149717a858bfd35cc",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/backbone/shard-002.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/backbone/shard-003.bin",
+        "size": 64696832,
+        "sha256": "36847259c95af1398459616cb27ce51978e1e9993eccb675d253d91124fb98ee",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/backbone/shard-003.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/backbone/shard-004.bin",
+        "size": 67090688,
+        "sha256": "cd3c788c83f4c07e38c6df3958ac743c3be6a38dea50e5109446385fcfe692ff",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/backbone/shard-004.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/backbone/shard-005.bin",
+        "size": 67090688,
+        "sha256": "29390aeb6bc52ea192b7d259115922cfe7599d4ca6632f8fcf29e36f6c6adfae",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/backbone/shard-005.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/backbone/shard-006.bin",
+        "size": 53144320,
+        "sha256": "49518efa5d4e382b9da5e4c2537589288acff9e191cbf2deabecc31694523423",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/backbone/shard-006.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/backbone/shard-007.bin",
+        "size": 67090688,
+        "sha256": "e26b316ddcdde1a200529502c60359a0016888df91b7a84b5d633b354c263a68",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/backbone/shard-007.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/backbone/shard-008.bin",
+        "size": 67090688,
+        "sha256": "193fa3416c553b939282c30bfb0468a882a3b3f20c1177baed6155b3545a7b1a",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/backbone/shard-008.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/backbone/shard-009.bin",
+        "size": 67090688,
+        "sha256": "f98db299230cebb19c3022e13c00565d1f598db00774893b1a6f2674c8b045c7",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/backbone/shard-009.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/backbone/shard-010.bin",
+        "size": 1184000,
+        "sha256": "75b3d78bb498e829e4a79255cf21fdf6ec59c1159869557dd887b484d13ba4e0",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/backbone/shard-010.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/companions/steer.gguf",
+        "size": 204960,
+        "sha256": "6e8e3f86e89a09801ce083b9286f43263ec696acfaff72e25aca537aa9efa90c",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/companions/steer.gguf",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/index.json",
+        "size": 1593,
+        "sha256": "d3a2268d523e6fcf1bfc334a6c42f36eeafe66faf46e8f866c9650e0b508b2b2",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/index.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads.json",
+        "size": 7495,
+        "sha256": "407e47472224c603b9c3a969e7175f35b637e0c1995eb606d5128ec1b2e88528",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_ar.json",
+        "size": 7661,
+        "sha256": "e8d283a8eb0647015e26e2c6d49d2ec6fa2bd9941e5390e7b30396ca5e035ed6",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_ar.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_bg.json",
+        "size": 7608,
+        "sha256": "1c4820a421ab318cd62ecc49e52ea4ec9aff520fe510ab54e31a654e394f6828",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_bg.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_bn.json",
+        "size": 7654,
+        "sha256": "9b49a48f9b7bfaf8857ee759736b786f3940c1890c394a4cdbe679e1f522e45e",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_bn.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_cs.json",
+        "size": 7571,
+        "sha256": "97ce6b22613053a17463deccbcd4943c1450c4f73210b09e93eec7679683eff1",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_cs.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_da.json",
+        "size": 7616,
+        "sha256": "bc1971f6054b465b939141bb06d0d07682501e74652fa0023d3f0a2db0c70146",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_da.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_de.json",
+        "size": 7539,
+        "sha256": "5029f11f7a75c02f68229f87f774e0440dc7bc98c091e8086828a1645d200645",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_de.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_el.json",
+        "size": 7603,
+        "sha256": "511ccc46c94476a01a0fe3fd96ee2b7e8926b1e5852772000faa9df54e92cee7",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_el.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_es.json",
+        "size": 7571,
+        "sha256": "20f0e8fae411ca651ddf6ae7fcab63e6b2d94340aa5497ca541b349feeb2d754",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_es.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_fi.json",
+        "size": 7580,
+        "sha256": "7b7ece889fef904c39ca569d882746d61b105c37a348838041a72aa2164c43ef",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_fi.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_fr.json",
+        "size": 7571,
+        "sha256": "6ceacd45c4618504350532eb5c2628aec69ac8f18911256fa4378653216733d3",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_fr.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_gu.json",
+        "size": 7362,
+        "sha256": "2282bc9873b50cd86e0fe84e0d4478df0558cbfbea9f5e0683f80de6fbe1383f",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_gu.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_he.json",
+        "size": 7639,
+        "sha256": "4cb8baae3d74b3099a68c07e9c69dc388b5c05755ee3544bd2da0860e1ba3956",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_he.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_hi.json",
+        "size": 7579,
+        "sha256": "0ef8179db4db8e29014faaebdbab9494d33a2974cf21405a884d6269eca1630a",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_hi.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_hu.json",
+        "size": 7614,
+        "sha256": "8d42f5c087bb205a2e67509324ce999c5cdb56b26fd29685664bc8fe10dce143",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_hu.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_id.json",
+        "size": 7597,
+        "sha256": "0b2fe2fbc497b4f821d83488061ca32e6283ce2080975d4986e7c209a619dbad",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_id.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_it.json",
+        "size": 7557,
+        "sha256": "bd1ab97819057fd0b7c1cb6577a646118b42e1ba7568dff4ee379e925a74e2e7",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_it.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_ja.json",
+        "size": 7584,
+        "sha256": "1da810b373a7ddc591ffc654de363d8024821a407665083748c3eef5bf3e233a",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_ja.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_ka.json",
+        "size": 7568,
+        "sha256": "854646c45094c81f5ff1cd7719a6eba1e13d45ed05676b3b4d2fe68ce14649cf",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_ka.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_kn.json",
+        "size": 7698,
+        "sha256": "0a0cf44eab3ebd28266e91750b32383d1e0ac5aa7a87a1e3d812145530b74307",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_kn.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_ko.json",
+        "size": 7566,
+        "sha256": "b5ef1551a418333ddc37a74078a825da718ac6434400a46efa98f5e5472c9fb9",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_ko.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_ml.json",
+        "size": 7639,
+        "sha256": "99d02ad7afeebe8f08b51ad2b6cde84c2a689c49c5644aab1693ff4937a1b66f",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_ml.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_mr.json",
+        "size": 7591,
+        "sha256": "94d5414ef4c5a76a37b9bce02045e08b5f9a75bffca8379e9411301fcece8a27",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_mr.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_ms.json",
+        "size": 7564,
+        "sha256": "723dd6e8c6a63f7eb157c12e9676d7b8ee44de2253a32887bb64483df874a70e",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_ms.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_nl.json",
+        "size": 7626,
+        "sha256": "5a28c72337284768512d274052e76e06a2b804447fcb0b7840740bbf77b631fe",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_nl.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_no.json",
+        "size": 7566,
+        "sha256": "2ce69edde434697ce97e10e4b7c65fbc90bd1d075533dbd1abd27e99d1774a6f",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_no.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_or.json",
+        "size": 7434,
+        "sha256": "ce438e2cdcfa6e21ee9cddddeb03ea3fae519e8c81ed5a6b485ac03c356490b5",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_or.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_pa.json",
+        "size": 7582,
+        "sha256": "06ab88201f37b55b5f8ec87fcf9f28e002fc2ca3d983e5257bc2359d3aba531a",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_pa.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_pl.json",
+        "size": 7569,
+        "sha256": "627b2d45c108d7be9afe0d603c24bdff69504145b750b1e3ef06065bad940e45",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_pl.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_pt.json",
+        "size": 7557,
+        "sha256": "cd675f1943ef3b06ee4d33a9c8fc55c0b3d0b41aedcf538889c89965b75036fb",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_pt.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_ro.json",
+        "size": 7574,
+        "sha256": "f42815de5929d821cbba40497e97d9cae284791b0651445d825f67e15f1205c9",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_ro.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_ru.json",
+        "size": 7573,
+        "sha256": "63be82dca8a36445affdfd6483f31b5f4d3c0770a37b98cb791857a91d7fea3c",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_ru.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_sk.json",
+        "size": 7578,
+        "sha256": "a9323f447a98d91af68d1f5d69f703f833f14f23467ddfe122ff052761127422",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_sk.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_sv.json",
+        "size": 7584,
+        "sha256": "b710183a79178c6aa2ebe2699ec5947f6e1308d21107c166caf161f98c59af3b",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_sv.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_ta.json",
+        "size": 7452,
+        "sha256": "4b441fdbfa47587b560c1e3cef388aa0842191fc15c651b81cd65e3c88a6b8e0",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_ta.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_te.json",
+        "size": 7459,
+        "sha256": "c93da663899e460d08de7b158f765e963e231137369c2f7458240aaf3b4a2acf",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_te.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_th.json",
+        "size": 7630,
+        "sha256": "b882630f4dfd28a1f610b99a9cdc3f8b22ce3abaa1b6b84d273149e32bbc0c92",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_th.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_tl.json",
+        "size": 7602,
+        "sha256": "6e76d81cff51edff3acf96b3bc52891e7c9aa02b1b217d5c8561287bafffb381",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_tl.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_tr.json",
+        "size": 7679,
+        "sha256": "f48baeea20cdb4bb84b84175a00a8a2307fcb4c5e0978bbb77aa7c856ed7a22e",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_tr.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_uk.json",
+        "size": 7631,
+        "sha256": "f5f6c66f31281e287b21b45cf6b4ab722349e8299c48ed1c0396135edb44c6cc",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_uk.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_ur.json",
+        "size": 7628,
+        "sha256": "bc2c557897ceafcfa8494f8321fa87c22b4b1ce5ae14b2407a91d843a3ffae32",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_ur.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_vi.json",
+        "size": 7644,
+        "sha256": "0ed6768e0fa3aa1a5c444319dbbe813137d0a4083bc0c1dc53bedb06b9635030",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_vi.json",
+        "streamed": true
+      },
+      {
+        "path": "web/laci/zonos3_mini_heads_zh.json",
+        "size": 7558,
+        "sha256": "e8ef4f98d7738ca3a5768a125cad4a7362297580f9fcc46581c3eb025fd9273f",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/laci/zonos3_mini_heads_zh.json",
+        "streamed": true
+      },
+      {
+        "path": "web/spk/manifest.json",
+        "size": 124805,
+        "sha256": "2802fdcadbd5dc78c024563a7526800b2727f79002f52c5c2c9bb98c15cbbad4",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/spk/manifest.json",
+        "streamed": true
+      },
+      {
+        "path": "web/spk/shard-000.bin",
+        "size": 45324544,
+        "sha256": "59fd4b33f87e4cfb6767d926cdca75d01f38b7a324939a8a0304d089477697b6",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/spk/shard-000.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Cillian_en-Irish_M_1.codes.npy",
+        "size": 5928,
+        "sha256": "dadae1124c63cda7a0627fd282d54aa255a8800155eae1b9da54b08b345c2f10",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Cillian_en-Irish_M_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Cillian_en-Irish_M_1.embedding.npy",
+        "size": 896,
+        "sha256": "f3125fae2f679fb5c8128d308ddd02986fd7d914975d17cc6dadf9eb130b1061",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Cillian_en-Irish_M_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Cillian_en-Irish_M_1.wav",
+        "size": 852644,
+        "sha256": "d43eda64c4928dfb30ecf547e4a00100b8f83ed0eb5c1e07116725794da72ea2",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Cillian_en-Irish_M_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Imogen_en-British_F_1.codes.npy",
+        "size": 7728,
+        "sha256": "c906f6c405c9078607fe9c54cf1b71ef0e112839490499e34bf8791ed1ad7e86",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Imogen_en-British_F_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Imogen_en-British_F_1.embedding.npy",
+        "size": 896,
+        "sha256": "683424b91faeade48c8a92e05e1c3679366abbba443ef62eccba8dc40de48e9e",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Imogen_en-British_F_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Imogen_en-British_F_1.wav",
+        "size": 1117244,
+        "sha256": "dde4691a6ccd95f4928fbbc4e2d49089824b264575bc0bf0ac4986dd2f8082c5",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Imogen_en-British_F_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Jett_en-energetic_M_1.codes.npy",
+        "size": 6608,
+        "sha256": "8f32e946509673ae422c37cc9b79957cb569f212360745f9110d343f6f1f9f2c",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Jett_en-energetic_M_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Jett_en-energetic_M_1.embedding.npy",
+        "size": 896,
+        "sha256": "624b749d220dac7fdcda479b1964cb8f7de58c838c1357f2f0161dac06e34f48",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Jett_en-energetic_M_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Jett_en-energetic_M_1.wav",
+        "size": 952604,
+        "sha256": "107c8350f191d47401da6844158528d0f493cbf46be4dee6bb81dd71bc052619",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Jett_en-energetic_M_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Morgana_en-witch_F_1.codes.npy",
+        "size": 12448,
+        "sha256": "2f60227a9f7cdc6ce696548f4c28c199d3f5afeadf7317a1bde132575a1ed731",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Morgana_en-witch_F_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Morgana_en-witch_F_1.embedding.npy",
+        "size": 896,
+        "sha256": "a817387697c43138639aa1e52a9e42d9f3a629655e0faea5ac8565eb8e57c091",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Morgana_en-witch_F_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Morgana_en-witch_F_1.mp3",
+        "size": 329812,
+        "sha256": "8fec617ca7a4044f930c108ded0daf814ca93e61d97a7df626373aa182240ece",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Morgana_en-witch_F_1.mp3",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Rupert_en-British_M_1.codes.npy",
+        "size": 8048,
+        "sha256": "abf42171c7402fea5888ec350a50b64fd78777e44d7caf665c04e4e2b629fc79",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Rupert_en-British_M_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Rupert_en-British_M_1.embedding.npy",
+        "size": 896,
+        "sha256": "0c68e699376dbafdc1ab0fadc133f48e7df9cb33b3a7b80b05f42c5c0aad8fa7",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Rupert_en-British_M_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Rupert_en-British_M_1.wav",
+        "size": 1164284,
+        "sha256": "3743b94cfc35c004fb5c2bcc9c2a537b605e3e15d4677e2b5b811bc18d95151e",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Rupert_en-British_M_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Sakura_en-anime_F_1.codes.npy",
+        "size": 9168,
+        "sha256": "4b8c8288b45e1a3ff5aa3adc05a4af386f5889e9ab47902ff36f9daa8900ded2",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Sakura_en-anime_F_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Sakura_en-anime_F_1.embedding.npy",
+        "size": 896,
+        "sha256": "daf3e82d2e6f2ce2fe90c73473a312a721295ae7f85763f99c87ee2f861063a9",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Sakura_en-anime_F_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Sakura_en-anime_F_1.wav",
+        "size": 1328924,
+        "sha256": "01e8f47241546efd1223bd1cac09ea81f1d9ae2cf3148260f37413f05db40229",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Sakura_en-anime_F_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Savannah_en-American_F_1.codes.npy",
+        "size": 6968,
+        "sha256": "f6e450fea8fa521c6be32b64fc61f48d6f9fd8301fe5759abd2315ce6ac946fb",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Savannah_en-American_F_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Savannah_en-American_F_1.embedding.npy",
+        "size": 896,
+        "sha256": "dd81587e66f96fb62da47ef13d5d867de464ca386a83f01b4403cdd19629ca6c",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Savannah_en-American_F_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Savannah_en-American_F_1.mp3",
+        "size": 183527,
+        "sha256": "f8d5eaf8f6c18a0a3b452652da62d821f819d4e95f6347aa29986a503e219d14",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Savannah_en-American_F_1.mp3",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Thaddeus_en-announcervoice_M_1.codes.npy",
+        "size": 9368,
+        "sha256": "5c76de5bf16fd10282fced313c6c00a03fa2150b1df4c2382e19c6cbad65f179",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Thaddeus_en-announcervoice_M_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Thaddeus_en-announcervoice_M_1.embedding.npy",
+        "size": 896,
+        "sha256": "fc8e21356730988aa20da70123991404345e0bdbfe3afe31e6371d8d93095461",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Thaddeus_en-announcervoice_M_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Thaddeus_en-announcervoice_M_1.mp3",
+        "size": 247474,
+        "sha256": "c7fc96a18645b129b1e55659379ba796f5cfd70a800068b977d37f1254e93c52",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Thaddeus_en-announcervoice_M_1.mp3",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Willow_en-asrm_F_1.codes.npy",
+        "size": 15048,
+        "sha256": "29ca4c14c16bb09b2bc48bb93f2d5a56327558d64271e54ebd1f713a4204905b",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Willow_en-asrm_F_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Willow_en-asrm_F_1.embedding.npy",
+        "size": 896,
+        "sha256": "6ebb84309f21f1dcbe6371e2355dc98f8ee3d0aee5850c305d06a73fe0a7c222",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Willow_en-asrm_F_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Willow_en-asrm_F_1.wav",
+        "size": 2193284,
+        "sha256": "6a7574e4b91794390867027eb5c2c2a12f6cef557fc7d804b45f985144a50e5e",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Willow_en-asrm_F_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Wyatt_en-American_M_1.codes.npy",
+        "size": 10248,
+        "sha256": "7a854f9b66eefa9203a9f752c2a1ec808345b4d72ac34f8547ee776c58e4b72f",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Wyatt_en-American_M_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Wyatt_en-American_M_1.embedding.npy",
+        "size": 896,
+        "sha256": "b39d377b653ebaca6bbd4ecd13c382fe16d81f0cfae27217d9b626e5589a0511",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Wyatt_en-American_M_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/English/Wyatt_en-American_M_1.ogg",
+        "size": 147400,
+        "sha256": "92c17f6eff4c9612ece96f0efae6f74f8e6b381f8c851ce739cdf0854a5a5831",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/English/Wyatt_en-American_M_1.ogg",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/French/Gaspard_fr_M_1.codes.npy",
+        "size": 11488,
+        "sha256": "34293ea302d3a47c17ab2f8514fb3a3354dc4ad695581d9b2f93fb37476ee1f7",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/French/Gaspard_fr_M_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/French/Gaspard_fr_M_1.embedding.npy",
+        "size": 896,
+        "sha256": "6e19a9a545af6a263c00b997368d8396ff8abc761b53dce2a6d4df735f0766e9",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/French/Gaspard_fr_M_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/French/Gaspard_fr_M_1.mp3",
+        "size": 303899,
+        "sha256": "b353c4f7cccb9ffd335dde8428cae212373db2cf9c7018afc22cbb8f3d6c949a",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/French/Gaspard_fr_M_1.mp3",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/German/Liesel_de_F_1.codes.npy",
+        "size": 6928,
+        "sha256": "6952aa3383e1181610b3b88115ff2fa20a2a2da0686c9b19f2cf0f57f96ab92e",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/German/Liesel_de_F_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/German/Liesel_de_F_1.embedding.npy",
+        "size": 896,
+        "sha256": "2d44e40f8c1f43fcabaabf301e14bfc48325bf4596cb04e076d662d8b2724c5d",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/German/Liesel_de_F_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/German/Liesel_de_F_1.mp3",
+        "size": 182273,
+        "sha256": "1a8909ca74065967d74534f438fcd15b770fc2ec55d2cbe217836a720cfff091",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/German/Liesel_de_F_1.mp3",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/German/Wolfgang_de_M_1.codes.npy",
+        "size": 7488,
+        "sha256": "553a4dd74cc650ea333c49033f5b459e1faa7244cfa4185862cce1a223fe41e1",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/German/Wolfgang_de_M_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/German/Wolfgang_de_M_1.embedding.npy",
+        "size": 896,
+        "sha256": "3a0e305b2789f79b843d96628b275b5d8f3f877f89c80e87fe57bf6078901467",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/German/Wolfgang_de_M_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/German/Wolfgang_de_M_1.mp3",
+        "size": 196483,
+        "sha256": "5ca32af842970e58c2769f1a191438f44b36e721071e058ed51a8c2febb2f261",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/German/Wolfgang_de_M_1.mp3",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Hindi/Ananya_hi_F_1.codes.npy",
+        "size": 7768,
+        "sha256": "85288fd646bb836b2424faad617d13f311c4ce129a48d7f9577bbfe29df9aa5b",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Hindi/Ananya_hi_F_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Hindi/Ananya_hi_F_1.embedding.npy",
+        "size": 896,
+        "sha256": "f7acf756273d86131de701d51b25a7e0b3323d724b7e98a0c890fcf176f85a14",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Hindi/Ananya_hi_F_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Hindi/Ananya_hi_F_1.wav",
+        "size": 1123124,
+        "sha256": "4c0417c4f1a76d3290281c932a35b5b25b8e4cfe9acb328e24abf68b7f232840",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Hindi/Ananya_hi_F_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Hindi/Arjun_hi_M_1.codes.npy",
+        "size": 7128,
+        "sha256": "dec52799002595008cf710381b5eb5f2acf0edd82fb28636c1bbef4aba9df618",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Hindi/Arjun_hi_M_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Hindi/Arjun_hi_M_1.embedding.npy",
+        "size": 896,
+        "sha256": "9cb0eb4cc81b79acadedb173e1fbbc0203bf71ea9ae66e56bd76393386f25815",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Hindi/Arjun_hi_M_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Hindi/Arjun_hi_M_1.wav",
+        "size": 1029044,
+        "sha256": "760b13421993d4d453cf9c3ce789da2425922c54a483a1e1d2daff3a226a6043",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Hindi/Arjun_hi_M_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Italian/Ginevra_it_F_1.codes.npy",
+        "size": 6808,
+        "sha256": "91e5f1a6ccc71d55840e4277a4f00c900e01e446e956949a5651c2e5657f2d4f",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Italian/Ginevra_it_F_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Italian/Ginevra_it_F_1.embedding.npy",
+        "size": 896,
+        "sha256": "950ecf44f57fd053effd83c65f7f35059df0dcd1bb99dbc197b6649507171621",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Italian/Ginevra_it_F_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Italian/Ginevra_it_F_1.mp3",
+        "size": 179347,
+        "sha256": "8dc9a8ebaa97b6c9a32aab707f1384a37d275e9a001029fedbfe7897a92514d9",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Italian/Ginevra_it_F_1.mp3",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Italian/Lorenzo_it_M_1.codes.npy",
+        "size": 7488,
+        "sha256": "e25cc35719d796ba7ace4a0ec563d159cfe31e978f78098b126b2a8c7f3fbc02",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Italian/Lorenzo_it_M_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Italian/Lorenzo_it_M_1.embedding.npy",
+        "size": 896,
+        "sha256": "a355bb33b907130985b74eae3fa05e4aa19d7fe7233f26c0416afad0726c2367",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Italian/Lorenzo_it_M_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Italian/Lorenzo_it_M_1.mp3",
+        "size": 196483,
+        "sha256": "be0f69f123a15d1c7c1100abf94c6f1c649034f16239f2926a87f20550d2ebcb",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Italian/Lorenzo_it_M_1.mp3",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Korean/Minjun_ko_M_1.codes.npy",
+        "size": 7288,
+        "sha256": "2b40a0d108b5188be2fb8695eb0f28b5a6f16c4dd485fba4ab82876b46e79522",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Korean/Minjun_ko_M_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Korean/Minjun_ko_M_1.embedding.npy",
+        "size": 896,
+        "sha256": "ab3d9c60c3f36080fd7e9eebd20c8ece42059236dd83f19980e5e4dbca94fc4e",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Korean/Minjun_ko_M_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Korean/Minjun_ko_M_1.wav",
+        "size": 1052564,
+        "sha256": "c1c1e59241314afe001d565ab4e0c92224f598f6bbc1e4aaaac2ce5b036d16aa",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Korean/Minjun_ko_M_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Korean/Seoyeon_ko_F_1.codes.npy",
+        "size": 7048,
+        "sha256": "d6ca0cb788e610d56b02824108aa7c54e115bdab1eaeca81330b1475f6de9d15",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Korean/Seoyeon_ko_F_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Korean/Seoyeon_ko_F_1.embedding.npy",
+        "size": 896,
+        "sha256": "dddb6aa68c3febe83ca656c959f4d78246c72e011cde72c3745d1a46a37d8345",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Korean/Seoyeon_ko_F_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Korean/Seoyeon_ko_F_1.wav",
+        "size": 1017284,
+        "sha256": "558801500e68ee38fabca81c12fe2f7ec763e989e94430b3573be3df2e0ebf30",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Korean/Seoyeon_ko_F_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Mandarin Chinese/Haoran_zh-energetic_M_1.codes.npy",
+        "size": 6608,
+        "sha256": "033e6e1acb03cacf2dc9278f752c43774224747e3aa91882113422ab35dbfbb6",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Mandarin%20Chinese/Haoran_zh-energetic_M_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Mandarin Chinese/Haoran_zh-energetic_M_1.embedding.npy",
+        "size": 896,
+        "sha256": "b056f91bcbf4ffda432459f8c6a80b37cdc98cd82fd296e29cf2584325809c6c",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Mandarin%20Chinese/Haoran_zh-energetic_M_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Mandarin Chinese/Haoran_zh-energetic_M_1.mp3",
+        "size": 173914,
+        "sha256": "ddd027b458401d46f893d51e42cbd0c7d9634592a7401a43127c1a639215d6be",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Mandarin%20Chinese/Haoran_zh-energetic_M_1.mp3",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Mandarin Chinese/Meilin_zh-energetic_F_1.codes.npy",
+        "size": 6888,
+        "sha256": "8a3b3aef695ca75788eea98d94d8580d2147c783f427e08cf4ed2d66ecf5c4c6",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Mandarin%20Chinese/Meilin_zh-energetic_F_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Mandarin Chinese/Meilin_zh-energetic_F_1.embedding.npy",
+        "size": 896,
+        "sha256": "8430a2852291d874f327666d05bd15ee854a009cc54b9d3cdba9005d6bc7f59b",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Mandarin%20Chinese/Meilin_zh-energetic_F_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Mandarin Chinese/Meilin_zh-energetic_F_1.wav",
+        "size": 993764,
+        "sha256": "4200f7e397be1ff2a5dac9169daba8338af911e12cf47e925999016d65969612",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Mandarin%20Chinese/Meilin_zh-energetic_F_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Portuguese/Leonor_pt_F_1.codes.npy",
+        "size": 7448,
+        "sha256": "56f4c8d2d6f856305e250966710fa7669244ef1d86ffd82659ade969755c7f88",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Portuguese/Leonor_pt_F_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Portuguese/Leonor_pt_F_1.embedding.npy",
+        "size": 896,
+        "sha256": "c4074805d713ac20444253f1b98f814b7f27c43b6ab29bb2f0feeaaae8f7e4b2",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Portuguese/Leonor_pt_F_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Portuguese/Leonor_pt_F_1.wav",
+        "size": 1076084,
+        "sha256": "4cb21b761a7c808b2552451485ca14b32529b68294ef4b478c96665cabc8fcd1",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Portuguese/Leonor_pt_F_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Portuguese/Thiago_pt_M_1.codes.npy",
+        "size": 8848,
+        "sha256": "b63efbc88127b88ad89740eed377a0f1600c4e2ae0deb030e574f8b7b9c6c667",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Portuguese/Thiago_pt_M_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Portuguese/Thiago_pt_M_1.embedding.npy",
+        "size": 896,
+        "sha256": "fd1eee487091ef60636fe08cbafc15133c34a3f697629e1057e749c5b9893dc0",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Portuguese/Thiago_pt_M_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Portuguese/Thiago_pt_M_1.wav",
+        "size": 1281884,
+        "sha256": "c2c02110a5f10765a9bf9c533a6cbf25bb39fca3bf23023f58b70a3a67fe89d2",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Portuguese/Thiago_pt_M_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Spanish/Rodrigo_es_M_1.codes.npy",
+        "size": 6408,
+        "sha256": "1d6ff61ab49a2f3cfeb116afa80adcc33290cd5c7d7cb4c50181f4359c52b1c0",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Spanish/Rodrigo_es_M_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Spanish/Rodrigo_es_M_1.embedding.npy",
+        "size": 896,
+        "sha256": "0305b7ab40d5d4a1df07ed7aa1c164f64ede1ac4b6250fa56383b4c3ae03e1e1",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Spanish/Rodrigo_es_M_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Spanish/Rodrigo_es_M_1.wav",
+        "size": 923204,
+        "sha256": "2559c50978b50ad660b82528558047a684b1ff6d3c91dd59691a3c0c13c4eaf5",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Spanish/Rodrigo_es_M_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Spanish/Ximena_es_F_1.codes.npy",
+        "size": 7968,
+        "sha256": "b571c52d7543867bb2299e0626cea9d6f6c6c9a3bffabc85570baf08897dafb9",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Spanish/Ximena_es_F_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Spanish/Ximena_es_F_1.embedding.npy",
+        "size": 896,
+        "sha256": "b9cc1284c52003705619b37f2c25c59e170d2c70650af39e5692b2fe91782bd6",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Spanish/Ximena_es_F_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Spanish/Ximena_es_F_1.wav",
+        "size": 1152524,
+        "sha256": "6b029ff5ef03907d401d92d9fe037d14ea6eb363c0d4e78512fc13c7b6eedfc0",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Spanish/Ximena_es_F_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Telugu/Chaitanya_te_M_1.codes.npy",
+        "size": 6368,
+        "sha256": "7003a4812a759171470f3187955e1b5c27f37bd449eb4bc012d7ac8620d0e9f7",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Telugu/Chaitanya_te_M_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Telugu/Chaitanya_te_M_1.embedding.npy",
+        "size": 896,
+        "sha256": "ca818012cf5656d12eb3bccdfad4086831a6a892f8e7bf2277ca11bf921e5eb7",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Telugu/Chaitanya_te_M_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Telugu/Chaitanya_te_M_1.wav",
+        "size": 917324,
+        "sha256": "327c73a145533f1cb874736e9194048a22a43a10e74c7b9b8c354306068c54b0",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Telugu/Chaitanya_te_M_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Telugu/Sravya_te_F_1.codes.npy",
+        "size": 6928,
+        "sha256": "e938016bb413c48bb5deb0bf80515f646bd5b7374f5bfb4d616a8ba3e254f373",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Telugu/Sravya_te_F_1.codes.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Telugu/Sravya_te_F_1.embedding.npy",
+        "size": 896,
+        "sha256": "a62e330ccfe900dbc4caac3e57d661adf284da8c967072dbe91bab154df79c0f",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Telugu/Sravya_te_F_1.embedding.npy",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/Telugu/Sravya_te_F_1.wav",
+        "size": 999644,
+        "sha256": "931ba97b7fd35bd808d32e4bf082c07da1fe7a813e469336d6eeeac83e7a42a8",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/Telugu/Sravya_te_F_1.wav",
+        "streamed": true
+      },
+      {
+        "path": "web/voices/voices.json",
+        "size": 5760,
+        "sha256": "03d584a4faa2ac71a9c278c12a61d9099dd98e8ae3e2cb225640ad01af0a41bb",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/voices/voices.json",
+        "streamed": true
+      },
+      {
+        "path": "web/zac/manifest.json",
+        "size": 36774,
+        "sha256": "67e7fcb7a89a216f1866cc96c5a308ef474fc6168862ca856ef51ea59fcab0ff",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/zac/manifest.json",
+        "streamed": true
+      },
+      {
+        "path": "web/zac/shard-000.bin",
+        "size": 6291456,
+        "sha256": "10bd894273348c1591287cf452d247d1378a41dade7d343b3daa760d9ed20aae",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/zac/shard-000.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/zac/shard-001.bin",
+        "size": 75497472,
+        "sha256": "0fc3557b110124dc8d9f71900b85c39e758a000b6405134b33a7cc17ac8a03fc",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/zac/shard-001.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/zac/shard-002.bin",
+        "size": 66758656,
+        "sha256": "5c54ccdde348b10fcf36029d55d54d021344b81abbcfcdc5197cba19f97013e4",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/zac/shard-002.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/zac/shard-003.bin",
+        "size": 67106816,
+        "sha256": "234f64c8b089ff2b69a7fb4f2a0b3bc6167b657ea9b54298513c5fb5666c45cf",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/zac/shard-003.bin",
+        "streamed": true
+      },
+      {
+        "path": "web/zac/shard-004.bin",
+        "size": 29884152,
+        "sha256": "c15a760b8a8164e9922fb59fd798c4295e2a31d308e3853db3d3b63ac6f1fe2e",
+        "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/2921b8821772b0bd10a04456863d21abf9d2f283/web/zac/shard-004.bin",
+        "streamed": true
+      }
+    ],
+    "size": 993159083
+  },
+  {
     "id": "wan2.2-5b",
     "kind": "video",
     "name": "Wan2.2 5B (experimental)",
