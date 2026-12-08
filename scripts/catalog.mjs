@@ -62,6 +62,35 @@ async function karume() {
     files: list, size: list.reduce((a, f) => a + f.size, 0)}
 }
 
+// LvW-Clone: our cleaner GGUF plus the parts of ZONOS3-Mini's web export that speaker-embedding cloning reads.
+// The ZONOS3 files are `streamed`: the stick keeps a copy; other places let the engine fetch them from Hugging Face.
+const CLONE = {repo: 'Lucasgitguy-co/LvW-Clone-GGUF', cleaner: 'lvw-clone-cleaner-f16.gguf', zonos: 'Zyphra/ZONOS3-Mini',
+  zonosDirs: ['web/backbone/', 'web/zac/', 'web/spk/', 'web/voices/', 'web/laci/', 'web/companions/']}
+async function lvwClone() {
+  const pin = async (repo) => {
+    const info = await (await fetch(`https://huggingface.co/api/models/${repo}?blobs=true`)).json()
+    return {commit: info.sha, siblings: info.siblings}
+  }
+  const ours = await pin(CLONE.repo)
+  const z = await pin(CLONE.zonos)
+  const {createHash} = await import('node:crypto')
+  const files = []
+  const add = async (repo, commit, s, local, streamed) => {
+    const url = `https://huggingface.co/${repo}/resolve/${commit}/${s.rfilename.split('/').map(encodeURIComponent).join('/')}`
+    let sha256 = s.lfs?.sha256
+    if (!sha256) sha256 = createHash('sha256').update(Buffer.from(await (await fetch(url)).arrayBuffer())).digest('hex')
+    files.push({path: local, size: s.size, sha256, url, ...(streamed && {streamed: true})})
+  }
+  const cleaner = ours.siblings.find((s) => s.rfilename === CLONE.cleaner)
+  if (!cleaner) throw new Error(`${CLONE.repo}: no ${CLONE.cleaner}`)
+  await add(CLONE.repo, ours.commit, cleaner, `cleaner/${CLONE.cleaner}`, false)
+  for (const s of z.siblings.filter((x) => CLONE.zonosDirs.some((d) => x.rfilename.startsWith(d)))) await add(CLONE.zonos, z.commit, s, s.rfilename, true)
+  return {id: 'lvw-clone', kind: 'speak', name: 'LvW-Clone (ZONOS3-Mini)', engine: 'zonos3', repo: CLONE.repo, host: 'hf',
+    commit: ours.commit, zonosCommit: z.commit, licence: 'Apache-2.0', needsGpu: true,
+    does: 'Speaks in the voice of a short recording you add, in 43 languages. An optional cleaner can tidy a noisy sample first. Needs WebGPU.',
+    files, size: files.reduce((a, f) => a + f.size, 0)}
+}
+
 const out = []
 for (const item of LIST) {
   const r = await fetch(`https://huggingface.co/api/models/${item.repo}?blobs=true`)
@@ -75,6 +104,7 @@ for (const item of LIST) {
   out.push({...item, host: 'hf', commit: info.sha, files, size: files.reduce((a, f) => a + f.size, 0)})
 }
 
+out.push(await lvwClone())
 out.push(await karume())
 
 const body = `// Written by scripts/catalog.mjs: the ready-to-download models, pinned to a

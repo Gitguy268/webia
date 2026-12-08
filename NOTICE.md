@@ -10,6 +10,8 @@ Webia is MIT licensed (see `LICENSE`). It ships the following third-party code, 
 | [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | 1.22.0-dev.20250409-89f8206ba4 | MIT | `webia/vendor/ai/ort*` | runs SD-Turbo and MusicGen |
 | [transformers.js](https://github.com/huggingface/transformers.js) | 3.8.1, bundled with esbuild | Apache-2.0 | `webia/vendor/ai/transformers.js` | MusicGen pipeline and tokenizer |
 | [Karume](https://github.com/hdae/karume) | `@karume/models` 0.24.0 (JSR), bundled with esbuild | MIT | `webia/vendor/karume/` | WebGPU runtime for the Wan2.2 video model |
+| [ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini) web engine | `studio/dist/web-engine` at commit 77a3baf (`engine.js`, `worker.js`, `codec-worker.js`) | MIT, Copyright (c) 2026 Zyphra, Inc. | `webia/vendor/zonos3-web/` | ZONOS3-Mini voice cloning on WebGPU for LvW-Clone |
+| [audio.cpp](https://github.com/0xShug0/audio.cpp) | WebAssembly + WebGPU CLI build at a6e3221 with `audiocpp-reuse-depth.patch` from [re-use-lite](https://github.com/Gitguy268/re-use-lite) | Apache-2.0, Copyright 2026 ShugoAI LLC | `webia/vendor/audiocpp-reuse/` | runs the LvW-Clone cleaner (GGUF) |
 
 One local change: in `webia/vendor/wllama/wllama.js` the worker thread pool is created with `2 * threads + 4` workers instead of `threads`, so the extra threads that llama.cpp's image and audio encoders start always find a worker (otherwise the request hangs). Re-apply it after updating wllama.
 
@@ -38,6 +40,7 @@ Models are not part of Webia and are downloaded by the person using it, from the
 | SmolVLM 256M (ggml-org GGUF) | Apache-2.0 |
 | Qwen3-ASR 0.6B (ggml-org GGUF) | Apache-2.0 |
 | LFM3-Omni 2B (ggml-org GGUF) | LFM Open License v1.0 (free below $10M yearly revenue) |
+| LvW-Clone (Lucasgitguy-co GGUF cleaner + Zyphra ZONOS3-Mini web files) | Apache-2.0 |
 | Qwen3-TTS 1.7B Base (ggml-org GGUF) | Apache-2.0 |
 | SD-Turbo (schmuell/sd-turbo-ort-web) | Stability AI non-commercial research licence |
 | MusicGen small (Xenova ONNX) | CC-BY-NC-4.0, non-commercial |

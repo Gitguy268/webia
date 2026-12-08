@@ -29,7 +29,7 @@ let llm = wllama
 const MODES = {
   chat: {placeholder: 'Ask anything, search models, or paste a model link', engines: ['gguf', 'omni']},
   hear: {placeholder: 'Press the microphone, or add an audio file, to turn speech into text', engines: ['gguf', 'omni']},
-  speak: {placeholder: 'Type something to hear it read out loud', engines: ['gguf', 'omni']},
+  speak: {placeholder: 'Type something to hear it read out loud', engines: ['gguf', 'omni', 'zonos3']},
   image: {placeholder: 'Describe a picture to make', engines: ['sdturbo']},
   music: {placeholder: 'Describe some music, e.g. "calm piano with soft rain"', engines: ['musicgen']},
   video: {placeholder: 'Describe a short video, e.g. "a cat walks on the grass"', engines: ['karume']},
@@ -592,6 +592,7 @@ async function say(text) {
   mine.body.textContent = text
   const reply = addMessage('assistant', model.name)
   reply.body.append(el('span', {class: 'working', text: 'Getting the voice ready'}))
+  if (model.engine === 'zonos3') return sayClone(model, text, reference, reply)
   await run(async (signal) => {
     try {
       await ensureLoaded(model, (t) => { reply.body.firstChild.textContent = t })
@@ -606,6 +607,39 @@ async function say(text) {
       const tools = el('div', {class: 'tools'}, el('a', {href: url, download: 'webia-speech.wav', text: 'Save'}))
       if (voices.length > 1) {
         const sel = el('select', {'aria-label': 'Voice'}, ...voices.map((v) => el('option', {value: v, text: v, selected: v === voice})))
+        sel.addEventListener('change', () => { state.voice = sel.value })
+        tools.append(sel)
+      }
+      reply.msg.append(tools)
+    } catch (e) {
+      reply.body.replaceChildren(el('div', {class: 'error', text: e.message}))
+    }
+    reply.msg.scrollIntoView({block: 'end', behavior: 'smooth'})
+  })
+}
+
+/** LvW-Clone: the voice sample is cleaned, then ZONOS3-Mini speaks in that voice (or a default voice). */
+async function sayClone(model, text, reference, reply) {
+  const say = (t) => { if (reply.body.firstChild) reply.body.firstChild.textContent = t }
+  await run(async (signal) => {
+    try {
+      await llm.unload() // the voice model needs the GPU memory
+      await releaseMedia()
+      const clone = await import('./engines/zonos3.js')
+      const samples = reference ? await toSamples(reference.data, 16000) : null
+      const cleanFirst = prefs.get('cleanSample', false) // off by default: cloning from the raw sample scored as well or better (LvW-Clone card)
+      const {wav, cleaned} = await clone.speak({model, store: model.store, text, reference: samples, voice: state.voice, cleanFirst, signal, onStatus: say})
+      const url = URL.createObjectURL(wav)
+      reply.body.replaceChildren(el('audio', {controls: true, autoplay: true, src: url}))
+      const tools = el('div', {class: 'tools'}, el('a', {href: url, download: 'webia-speech.wav', text: 'Save'}))
+      if (cleaned) tools.append(el('a', {href: URL.createObjectURL(cleaned), download: 'webia-cleaned-sample.wav', text: 'Cleaned sample'}))
+      if (reference) {
+        const box = el('input', {type: 'checkbox', checked: cleanFirst})
+        box.addEventListener('change', () => prefs.set('cleanSample', box.checked))
+        tools.append(el('label', {class: 'muted'}, box, ' Clean voice samples first'))
+      } else {
+        const voices = clone.voices()
+        const sel = el('select', {'aria-label': 'Voice'}, ...voices.map((v) => el('option', {value: v.id, text: v.name, selected: v.id === state.voice})))
         sel.addEventListener('change', () => { state.voice = sel.value })
         tools.append(sel)
       }

@@ -17,9 +17,11 @@ import {Sha256} from './sha256.js'
 /** A model's manifest written next to its files. */
 export function manifestOf(model) {
   const {id, name, kind, engine, files, licence, vision, audio, repo, host, commit, page, does, needsGpu, quant} = model
+  // streamed: files the engine fetches itself when the model is not on the stick (see engines/zonos3.js)
   return {
     webia: 1, id, name, kind, engine, licence, vision, audio, repo, host, commit, page, does, needsGpu, quant,
-    files: files.map(({path, size, sha256}) => ({path, size, sha256})),
+    files: files.map(({path, size, sha256, streamed}) => ({path, size, sha256, streamed})),
+    zonosCommit: model.zonosCommit,
     added: new Date().toISOString(),
   }
 }
@@ -55,7 +57,7 @@ export function modelsFromFiles(entries, readManifest) {
       if (manifest) {
         // Only complete models count: every listed file present.
         const have = new Map(rest.map((f) => [f.path, f]))
-        const complete = (manifest.files ?? []).every((f) => have.has(f.path) && (!f.size || have.get(f.path).size === f.size))
+        const complete = (manifest.files ?? []).every((f) => f.streamed || have.has(f.path) && (!f.size || have.get(f.path).size === f.size))
         out.push({...manifest, id: folder, base: folder, complete,
           files: (manifest.files ?? []).map((f) => ({...f, size: have.get(f.path)?.size ?? f.size}))})
       } else {
@@ -250,9 +252,9 @@ export class FolderStore {
       if ((await this.handle.requestPermission?.({mode: 'readwrite'})) !== 'granted') throw new Error('Webia needs permission to save into the folder.')
     }
     const dir = await this.handle.getDirectoryHandle(model.id, {create: true})
-    const total = model.size ?? model.files.reduce((a, f) => a + (f.size ?? 0), 0)
+    const total = model.files.filter((f) => !f.streamed).reduce((a, f) => a + (f.size ?? 0), 0)
     let before = 0
-    for (const file of model.files) {
+    for (const file of model.files.filter((f) => !f.streamed)) {
       let target = dir
       const parts = file.path.split('/')
       for (const p of parts.slice(0, -1)) target = await target.getDirectoryHandle(p, {create: true})
@@ -344,10 +346,10 @@ export class BrowserStore {
       worker.addEventListener('message', on)
       worker.postMessage({...msg, id}, transfer)
     })
-    const total = model.size ?? model.files.reduce((a, f) => a + (f.size ?? 0), 0)
+    const total = model.files.filter((f) => !f.streamed).reduce((a, f) => a + (f.size ?? 0), 0)
     let before = 0
     try {
-      for (const file of model.files) {
+      for (const file of model.files.filter((f) => !f.streamed)) {
         const path = `${model.id}/${file.path}`
         await call({op: 'open', path})
         const hash = file.sha256 ? new Sha256() : null
