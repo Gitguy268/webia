@@ -48,10 +48,10 @@ func TestEnginesList(t *testing.T) {
 	s, _ := newTestServer(t)
 	w := do(s, "GET", "/api/engines", nil, nil)
 	var list []EngineStatus
-	if err := json.Unmarshal(w.Body.Bytes(), &list); err != nil || len(list) != 3 {
+	if err := json.Unmarshal(w.Body.Bytes(), &list); err != nil || len(list) != 4 {
 		t.Fatalf("%d %s", w.Code, w.Body.String())
 	}
-	if list[0].Name != "colibri" || list[1].Name != "mistralrs" || !list[2].OwnModels {
+	if list[0].Name != "colibri" || list[1].Name != "mistralrs" || list[2].Name != "music-m" || !list[3].OwnModels {
 		t.Fatalf("unexpected list: %+v", list)
 	}
 	if list[0].Installed || list[1].Installed {
@@ -176,3 +176,37 @@ func TestEngineInstallChecksHash(t *testing.T) {
 type writerOnly struct{ b *strings.Builder }
 
 func (w *writerOnly) Write(p []byte) (int, error) { return w.b.Write(p) }
+
+func TestMusicModelPath(t *testing.T) {
+	s, root := newTestServer(t)
+	folder := filepath.Join(root, "models", "music-m-q4")
+	for _, f := range []string{"q4/config.json", "spectrostream/codec.safetensors", "musiccoca/text_encoder.tflite"} {
+		os.MkdirAll(filepath.Dir(filepath.Join(folder, f)), 0o755)
+		os.WriteFile(filepath.Join(folder, f), []byte("x"), 0o644)
+	}
+	if p, err := s.musicModelPath("music-m-q4/q4/config.json"); err != nil || p != filepath.Join(folder, "q4", "config.json") {
+		t.Fatalf("%q %v", p, err)
+	}
+	for _, bad := range []string{"music-m-q4/q8/config.json", "../music-m-q4/q4/config.json", "music-m-q4/config.json", "music-m-q4/q4/model.gguf"} {
+		if _, err := s.musicModelPath(bad); err == nil {
+			t.Fatalf("%s was accepted", bad)
+		}
+	}
+	os.Remove(filepath.Join(folder, "spectrostream", "codec.safetensors"))
+	if _, err := s.musicModelPath("music-m-q4/q4/config.json"); err == nil || !strings.Contains(err.Error(), "incomplete") {
+		t.Fatalf("a folder without the codec was accepted: %v", err)
+	}
+}
+
+// Browsers let any website open a WebSocket to localhost, so the upgrade must pass the Origin check.
+func TestWebSocketNeedsWebiaOrigin(t *testing.T) {
+	s, _ := newTestServer(t)
+	ws := map[string]string{"Upgrade": "websocket", "Connection": "Upgrade", "Origin": "https://evil.example"}
+	if w := do(s, "GET", "/engine/v1/music/live", nil, ws); w.Code != http.StatusForbidden {
+		t.Fatalf("a foreign page opened the live socket: %d", w.Code)
+	}
+	ws["Origin"] = "http://localhost:7377"
+	if w := do(s, "GET", "/engine/v1/music/live", nil, ws); w.Code == http.StatusForbidden {
+		t.Fatalf("the Webia page was refused: %d %s", w.Code, w.Body.String())
+	}
+}

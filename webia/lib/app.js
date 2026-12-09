@@ -52,19 +52,56 @@ function musicOptions() {
   const part = el('select', {'aria-label': 'Part to play'},
     el('option', {value: '', text: 'any part', selected: !o.role}),
     ...MUSIC_ROLES.map((r) => el('option', {value: r, text: r, selected: o.role === r})))
-  part.addEventListener('change', () => { o.role = part.value; save() })
+  part.addEventListener('change', () => { o.role = part.value; save(); state.live?.update({role: o.role}) })
   const length = el('select', {'aria-label': 'Music length'},
     ...MUSIC_LENGTHS.map((n) => el('option', {value: String(n), text: `${n} s`, selected: o.seconds === n})))
   length.addEventListener('change', () => { o.seconds = Number(length.value); save() })
   const slider = (label, key, max) => {
     const out = el('output', {text: o[key].toFixed(1)})
     const input = el('input', {type: 'range', min: '0', max: String(max), step: '0.1', value: String(o[key]), 'aria-label': label})
-    input.addEventListener('input', () => { o[key] = Number(input.value); out.textContent = o[key].toFixed(1); save() })
+    input.addEventListener('input', () => {
+      o[key] = Number(input.value)
+      out.textContent = o[key].toFixed(1)
+      save()
+      state.live?.update({guidance: {style: o.style, audio: o.audio, role: o.roleCfg}})
+    })
     return el('label', {class: 'slider'}, el('span', {text: label}), input, out)
   }
   const more = el('details', {class: 'music-guidance'}, el('summary', {text: 'Guidance'}),
     slider('Description', 'style', 4), slider('Track', 'audio', 4), slider('Part', 'roleCfg', 8))
-  return [part, ' · ', length, ' · ', more]
+  const items = [part, ' · ', length, ' · ', more]
+  // Live: the microphone in, the accompaniment out, through Music-M.rs on the stick (webia-serve).
+  if (state.stores.stick && currentModel('music')?.store?.kind === 'stick') {
+    items.push(' · ', el('button', {class: 'link', type: 'button', text: state.live ? 'Stop live' : 'Play live',
+      title: 'Play along with the microphone in real time (use headphones)', onclick: () => toggleLive().catch(toastError)}))
+  }
+  return items
+}
+
+async function toggleLive() {
+  if (state.live) {
+    const live = state.live
+    state.live = null
+    await live.stop()
+    renderStatus()
+    return
+  }
+  const model = currentModel('music')
+  const reply = addMessage('assistant', model.name)
+  reply.body.append(el('span', {class: 'working', text: 'Starting live music'}))
+  const say = (t) => { if (reply.body.firstChild) reply.body.firstChild.textContent = t }
+  await llm.unload()
+  await releaseMedia()
+  const {startLive} = await import('./engines/magenta-live.js')
+  const o = state.musicM
+  try {
+    state.live = await startLive({model, prompt: $('#q').value.trim(), role: o.role,
+      guidance: {style: o.style, audio: o.audio, role: o.roleCfg}, say})
+    window.webiaLive = () => state.live?.counts() ?? null // read by tests/e2e/magenta-live.mjs
+  } catch (e) {
+    reply.body.replaceChildren(el('div', {class: 'error', text: e.message}))
+  }
+  renderStatus()
 }
 
 const VIDEO_LENGTHS = [
@@ -107,6 +144,7 @@ const state = {
   videoFrames: prefs.get('videoFrames', 5),
   // Magenta RealTime (engine music-m): part, length and the three guidance strengths.
   musicM: {role: '', seconds: 10, style: 1.4, audio: 0.6, roleCfg: 3.6, ...prefs.get('musicM', {})},
+  live: null, // a running live Magenta session: {update, stop}
   download: null, // AbortController of the current download
 }
 
@@ -425,6 +463,12 @@ async function submit() {
       if (!text) return
       return make('image', text)
     case 'music':
+      if (state.live) {
+        // While playing live, the box changes the description.
+        state.live.update({prompt: text})
+        q.value = ''
+        return
+      }
       if (!text && !(musicM() && state.attachment?.kind === 'audio')) return
       return make('music', text)
     case 'video':

@@ -14,3 +14,4 @@ First version.
 - USB setup page, step by step for Mac, Windows and Linux.
 - Native engines from the stick (Engine › Native): mistral.rs and colibri downloaded by `webia-serve` with pinned SHA-256, or a local Strata; started on 127.0.0.1 and passed through at `/engine/v1/`. Greyed out on hosted copies.
 - Hosted on Vercel as well as GitHub Pages.
+- Live music from the stick: Play live sends the microphone to Music-M.rs (Magenta RealTime 3) through `webia-serve` and plays its accompaniment back; the description, part and guidance change while it plays. WebSocket upgrades through `webia-serve` now need the Webia page's Origin.

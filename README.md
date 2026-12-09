@@ -115,6 +115,10 @@ The engines land in `engines/<system>-<processor>/<name>/` on the stick, so one 
 
 colibri's model folder records the GGUF's full path, which changes from computer to computer, so Webia makes it again (in the computer's temp folder, under a second) each time colibri starts.
 
+### Live music
+
+With a Magenta RealTime model on the stick, Music mode shows Play live. `webia-serve` downloads [Music-M.rs](https://github.com/Gitguy268/Music-M.rs) 0.1.0 the same way (3 to 4 MB, SHA-256 pinned), starts `music-m serve` on `127.0.0.1:7383` with the model folder, and passes its WebSocket through at `/engine/v1/music/live`. The page sends the microphone to it and plays the accompaniment it sends back, about 0.2 s behind. The box, the part and the guidance sliders change the music while it plays. Use headphones, or the music goes back into the microphone. The tab alone is too slow for this (about 62 ms per 40 ms of music), which is why live runs natively.
+
 AirLLM is not here: it needs Python and PyTorch, which a stick can't bring along. It is in [LvW-harness](https://github.com/Gitguy268/LvW-harness) instead.
 
 ## Browsers
@@ -155,11 +159,14 @@ On a MacBook Air M4 (16 GB), 2026-11-26 to 29. These used Playwright 1.65.1 and 
 | The same with colibri (Python 3.15, Homebrew libomp) | "Hello!"; switching engines stopped mistral.rs, Ctrl+C on `webia-serve` stopped colibri and its engine |
 | Strata through `webia-serve`, against a mock server on Strata's port | attaches and streams; a real Strata model was not run (the smallest one for this Mac is a 68 GB download) |
 | Hosted copy (plain web server) | Native (stick) shown greyed out |
+| Live Magenta RealTime 3 (q4), 2026-12-09: Music-M.rs downloaded by `webia-serve`, Chromium's fake microphone playing a track, part bass, 30 s (`tests/e2e/magenta-live.mjs`) | music after 2.8 s; 30.2 s of music in 30 s, 35 ms per 40 ms, no gaps; changing the description and part while playing works; Stop live stops the engine |
+| `webia-serve` refuses a WebSocket to `/engine/` from another website's page | pass (`TestWebSocketNeedsWebiaOrigin`) |
 | `webia-serve` engine tests: listing, cross-origin start refused, model path escapes, zip with `../`, wrong SHA-256 refused, a fake engine streamed through the proxy | pass |
 
 | Not tested | Why |
 |---|---|
 | Magenta RealTime 3 downloaded from Hugging Face on the hosted site, Firefox and Safari | tested from a model folder on the stick in Chromium only; the files are on Hugging Face with CORS |
+| Live music with a real microphone and a person playing, and on Windows or Linux | only Chromium's fake microphone on this Mac; whether the accompaniment fits was not judged by ear |
 | Windows and Linux start files, on real machines | no Windows or Linux computer here; the programs build and the scripts parse |
 | A real USB stick on another computer | only an exFAT disk image on this Mac |
 | Video longer than 5 frames | not run; the times in the menu are estimates |

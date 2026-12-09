@@ -43,6 +43,7 @@ type engineSpec struct {
 const (
 	colibriRel   = "https://github.com/JustVugg/colibri/releases/download/v2.4.0/"
 	mistralrsRel = "https://github.com/EricLBuehler/mistral.rs/releases/download/v0.9.5/"
+	musicmRel    = "https://github.com/Gitguy268/Music-M.rs/releases/download/v0.1.0/"
 )
 
 var engineSpecs = []engineSpec{
@@ -57,6 +58,13 @@ var engineSpecs = []engineSpec{
 		"linux/amd64":   {mistralrsRel + "mistralrs-cpu-x86_64-unknown-linux-gnu.tar.gz", 36346799, "9b542da90b6541abd599ff275e3246fa6e144885bdcd67d1f0aefdba1729f7b5"},
 		"linux/arm64":   {mistralrsRel + "mistralrs-cpu-aarch64-unknown-linux-gnu.tar.gz", 36234428, "760f10bf201a1b26ce6b1caa6cd9f09b091f7ba3252af40493975ab50312ec1a"},
 		"windows/amd64": {mistralrsRel + "mistralrs-cpu-x86_64-pc-windows-msvc.zip", 34199612, "64d567c299a5c97ef265aa0362649aafb968af47706810df640f74fe8ea4702a"},
+	}},
+	// Music-M.rs plays Magenta RealTime 3 live: the page streams the microphone to it over a
+	// WebSocket and gets the accompaniment back. Its model is a folder on the stick, not a GGUF.
+	{Name: "music-m", Label: "Music-M.rs 0.1.0", Port: 7383, Assets: map[string]engineAsset{
+		"darwin/arm64":  {musicmRel + "music-m-macos-arm64.zip", 2957450, "a526e540998ba61a29f676d3c7065832b39927012955513314f11f260044735e"},
+		"linux/amd64":   {musicmRel + "music-m-linux-x86_64.zip", 4028319, "ea177fa6923f4f29ef7440cbdf5b3f8a0df36968a3bd3e23d8c61ccc237d3dc8"},
+		"windows/amd64": {musicmRel + "music-m-windows-x86_64.zip", 4114934, "55b03d09ef2c400023c7bc92fb65c7a4eb84d80a1b84960d3553f47b2d919be2"},
 	}},
 	// Strata installs itself (it is an app with its own signed updates) and runs only its own big
 	// models, so Webia never downloads it: it uses a strata found on this computer.
@@ -133,8 +141,40 @@ func (s *Server) mainFile(name string) string {
 		return filepath.Join(s.engineDir(name), "coli")
 	case "mistralrs":
 		return filepath.Join(s.engineDir(name), exeName("mistralrs"))
+	case "music-m":
+		return filepath.Join(s.engineDir(name), "music-m-"+musicmPlatform(), exeName("music-m"))
 	}
 	return ""
+}
+
+// musicmPlatform names this computer the way Music-M.rs's release zips do.
+func musicmPlatform() string {
+	switch platform() {
+	case "darwin/arm64":
+		return "macos-arm64"
+	case "linux/amd64":
+		return "linux-x86_64"
+	case "windows/amd64":
+		return "windows-x86_64"
+	}
+	return ""
+}
+
+// musicModelPath checks a Music-M.rs weights choice: "<model folder>/<q4|q8|f16>/config.json"
+// inside models/. The folder also needs spectrostream/ and musiccoca/.
+func (s *Server) musicModelPath(rel string) (string, error) {
+	clean, err := safeRel(rel)
+	if err != nil || path.Base(clean) != "config.json" || strings.Count(clean, "/") < 2 {
+		return "", errors.New("pick a Magenta RealTime model folder from the stick")
+	}
+	full := filepath.Join(s.models, filepath.FromSlash(clean))
+	folder := filepath.Dir(filepath.Dir(full))
+	for _, need := range []string{full, filepath.Join(folder, "spectrostream", "codec.safetensors"), filepath.Join(folder, "musiccoca", "text_encoder.tflite")} {
+		if !exists(need) {
+			return "", errors.New("the model folder is incomplete: no " + strings.TrimPrefix(need, s.models))
+		}
+	}
+	return full, nil
 }
 
 func findStrata() string {
@@ -419,6 +459,11 @@ func engineCommand(s *Server, spec engineSpec, gguf string) (*exec.Cmd, string, 
 			return nil, "", fmt.Errorf("colibri can't use this model: %s", lastLines(b, 3))
 		}
 		return exec.Command(py, coli, "serve", "--model", out, "--host", "127.0.0.1", "--port", port, "--model-id", id), id, nil
+	case "music-m":
+		// gguf here is <folder>/<quant>/config.json, checked by musicModelPath.
+		quant := filepath.Base(filepath.Dir(gguf))
+		return exec.Command(s.mainFile("music-m"), "serve", "--model", filepath.Dir(filepath.Dir(gguf)), "--quant", quant,
+			"--host", "127.0.0.1", "--port", port), "", nil
 	case "mistralrs":
 		// --host matters: mistral.rs listens on every network card by default.
 		return exec.Command(s.mainFile("mistralrs"), "--token-source", "none", "serve", "--host", "127.0.0.1", "-p", port,
@@ -437,6 +482,9 @@ func (s *Server) startEngine(ctx context.Context, spec engineSpec, model string)
 			return "", errors.New(spec.Label + " is not on the stick yet: download it first")
 		}
 		p, err := s.ggufPath(model)
+		if spec.Name == "music-m" {
+			p, err = s.musicModelPath(model)
+		}
 		if err != nil {
 			return "", err
 		}

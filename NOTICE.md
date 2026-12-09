@@ -25,6 +25,7 @@ One local change: in `webia/vendor/wllama/wllama.js` the worker thread pool is c
 | [mistral.rs](https://github.com/EricLBuehler/mistral.rs) | 0.9.5 | MIT |
 | [colibri](https://github.com/JustVugg/colibri) | 2.4.0 | Apache-2.0 |
 | [Strata](https://github.com/Niko1221/Strata) | whatever you installed (not downloaded by Webia) | MIT |
+| [Music-M.rs](https://github.com/Gitguy268/Music-M.rs) | 0.1.0 | Apache-2.0 |
 
 ## Ideas from other projects
 
