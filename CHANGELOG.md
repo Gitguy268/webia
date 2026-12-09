@@ -4,6 +4,8 @@
 
 First version.
 
+- Music: Magenta RealTime 3 through Music-M.rs (WebGPU and WebAssembly). Add a track with the paper clip and it plays a part (bass, drums, other or a mix) along with it; part, length and three guidance strengths sit in the status line.
+
 - One page with one box: chat, search Hugging Face, or paste a model link (Hugging Face, ModelScope, GitHub, GitLab).
 - Modes: Chat (with pictures), Hear (speech to text), Speak (text to speech), Image, Music, Video (experimental).
 - Models run in the browser tab: llama.cpp through wllama 3.13, SD-Turbo and MusicGen on ONNX Runtime Web, Wan2.2 on Karume. WebGPU or CPU.

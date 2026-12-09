@@ -24,7 +24,7 @@ Webia is a simpler take on my [LvW-harness](https://github.com/Gitguy268/LvW-har
 | Hear | Record or drop audio and get the text | llama.cpp audio models |
 | Speak | Type text and hear it read out, in a built-in voice or one copied from a short recording | llama.cpp voice models |
 | Image | Describe a picture and get a 512 × 512 image | SD-Turbo on ONNX Runtime Web (WebGPU) |
-| Music | Describe music and get a 10 second clip | MusicGen on transformers.js |
+| Music | Describe music and get a clip; with Magenta RealTime, add a track and it plays a part along with it | MusicGen on transformers.js, or Google's Magenta RealTime 3 through [Music-M.rs](https://github.com/Gitguy268/Music-M.rs) (WebGPU) |
 | Video | Describe a scene and get a short 1280 × 704 clip, very slowly (experimental) | Wan2.2 5B on Karume (WebGPU) |
 
 The **Engine** menu in the header picks what runs GGUF models in Chat, Hear and Speak: llama.cpp through wllama (the default) or omni.cpp's WebAssembly build. Both stay in the tab. omni uses its WebGPU build when the browser has a GPU, memory64 and JSPI (recent Chrome), and its CPU build otherwise. A model folder can ask for omni with `"engine": "omni"` in its `webia.json`. omni doesn't take audio inside a chat or copy a voice from a recording; those need llama.cpp.
@@ -73,6 +73,8 @@ The ready-to-download list is pinned to a commit, with each file's size and SHA-
 | Qwen3-TTS 1.7B Base | text to speech in a copied voice | 1.48 GB | Apache-2.0 |
 | SD-Turbo | pictures | 2.52 GB | Stability AI non-commercial |
 | MusicGen small | music | 659 MB | CC-BY-NC-4.0 |
+| Magenta RealTime 3 (q4), from Music-M.rs | music, plays along with a track | 2.10 GB | CC-BY-4.0 and Google's terms of use |
+| Magenta RealTime 3 (q8), from Music-M.rs | the same, closer to the original | 3.17 GB | CC-BY-4.0 and Google's terms of use |
 | Wan2.2 TI2V 5B (Karume) | video, experimental | 13.0 GB | Apache-2.0 |
 
 Any other llama.cpp GGUF model can be added from a link. Models over about 2 GB need the modern WebAssembly build (64-bit memory), which current Chrome, Edge, Safari and Firefox have; older browsers get a 32-bit build and Webia marks big files as too big there.
@@ -142,6 +144,8 @@ On a MacBook Air M4 (16 GB), 2026-11-26 to 29. These used Playwright 1.65.1 and 
 | Switching chat, image, chat, music, chat in one page | each answers |
 | SD-Turbo, 512 × 512, Chromium WebGPU | about 20 s with loading, recognisable pictures |
 | MusicGen small, 10 s | 30 s to make, tonal (notes C, F, G), not noise |
+| Magenta RealTime 3 (q4), 10 s from "funky bass and drums", read from the stick, Chromium WebGPU (`tests/e2e/magenta.mjs`) | 23 s with loading; MusicCoCa similarity to the prompt 0.386, the same as the native q8 build |
+| Magenta RealTime 3 (q4), bass part along with a 10 s track | 23 s, the track mixed in, no clipping |
 | Hosted with a plain server, model in browser storage, Chromium | answers, threads on after the service worker reload |
 | Picked stick folder, Firefox (CPU, 8 threads) and WebKit (WebGPU) | answers |
 | Kit zip unpacked onto an exFAT disk image, started with `start.command`, model downloaded onto it | answers; a second stick takes the next port |
@@ -155,6 +159,7 @@ On a MacBook Air M4 (16 GB), 2026-11-26 to 29. These used Playwright 1.65.1 and 
 
 | Not tested | Why |
 |---|---|
+| Magenta RealTime 3 downloaded from Hugging Face on the hosted site, Firefox and Safari | tested from a model folder on the stick in Chromium only; the files are on Hugging Face with CORS |
 | Windows and Linux start files, on real machines | no Windows or Linux computer here; the programs build and the scripts parse |
 | A real USB stick on another computer | only an exFAT disk image on this Mac |
 | Video longer than 5 frames | not run; the times in the menu are estimates |
@@ -187,6 +192,8 @@ Webia gives Karume the model as a local directory: byte ranges read from the sti
 | `webia/lib/engines/image.js`, `clip.js` | SD-Turbo: CLIP tokenizer, text encoder, one UNet step at sigma 14.6146, VAE decoder |
 | `webia/lib/engines/music.js` | MusicGen through transformers.js, fed from the model folder instead of the network |
 | `webia/lib/engines/native.js` | the native engines through `webia-serve` (`/api/engines`, `/engine/v1/`), with the same chat call as `llm.js` |
+| `webia/lib/engines/magenta.js` | Magenta RealTime 3 through the Music-M.rs WebAssembly build: one GPU worker and two decoder workers, fed from the model folder |
+| `webia/lib/engines/magenta-live.js`, `magenta-io.js` | live Magenta RealTime: the microphone to Music-M.rs through `webia-serve` over a WebSocket, and its music back through an AudioWorklet |
 | `webia/lib/engines/video.js` | Wan2.2 through Karume, read as a local directory (byte ranges from the stick), turned into a WebM or MP4 |
 | `webia/lib/links.js` | reads Hugging Face, ModelScope, GitHub and GitLab links, groups quants and split files, pairs `mmproj` |
 | `webia/lib/library.js` | the three places models live: stick (`webia-serve`), picked folder, browser storage |
