@@ -126,6 +126,7 @@ On a MacBook Air M4 (16 GB), 2026-11-26 to 29. These used Playwright 1.65.1 and 
 | MusicGen small, 10 s | 30 s to make, tonal (notes C, F, G), not noise |
 | Magenta RealTime 3 (q4), 10 s from "funky bass and drums", read from the stick, Chromium WebGPU (`tests/e2e/magenta.mjs`) | 23 s with loading; MusicCoCa similarity to the prompt 0.386, the same as the native q8 build |
 | Magenta RealTime 3 (q4), bass part along with a 10 s track | 23 s, the track mixed in, no clipping |
+| Magenta RealTime 3 (q4) hosted by a plain web server: downloaded from Hugging Face into the browser's storage, then the same two runs | download and check 61 s; 22 s and 23 s, the same music as from the stick |
 | Hosted with a plain server, model in browser storage, Chromium | answers, threads on after the service worker reload |
 | Picked stick folder, Firefox (CPU, 8 threads) and WebKit (WebGPU) | answers |
 | Kit zip unpacked onto an exFAT disk image, started with `start.command`, model downloaded onto it | answers; a second stick takes the next port |
@@ -134,7 +135,7 @@ On a MacBook Air M4 (16 GB), 2026-11-26 to 29. These used Playwright 1.65.1 and 
 
 | Not tested | Why |
 |---|---|
-| Magenta RealTime 3 downloaded from Hugging Face on the hosted site, Firefox and Safari | tested from a model folder on the stick in Chromium only; the files are on Hugging Face with CORS |
+| Magenta RealTime 3 in Firefox and Safari | only Chromium was driven |
 | Windows and Linux start files, on real machines | no Windows or Linux computer here; the programs build and the scripts parse |
 | A real USB stick on another computer | only an exFAT disk image on this Mac |
 | Video longer than 5 frames | not run; the times in the menu are estimates |
