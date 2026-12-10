@@ -10,3 +10,5 @@ First version.
 - Models live on a USB stick (`webia-serve` with `start.command`, `start.bat`, `start.sh`), in a picked folder, or in the browser's own storage.
 - `webia-serve`: static files with range requests and COOP/COEP, resumable checked downloads onto the stick, a listing proxy for ModelScope and GitHub, and a kit zip to copy Webia to another stick.
 - USB setup page, step by step for Mac, Windows and Linux.
+- Native engines from the stick (Engine › Native): mistral.rs and colibri downloaded by `webia-serve` with pinned SHA-256, or a local Strata; started on 127.0.0.1 and passed through at `/engine/v1/`. Greyed out on hosted copies.
+- Hosted on Vercel as well as GitHub Pages.

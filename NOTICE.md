@@ -15,6 +15,16 @@ One local change: in `webia/vendor/wllama/wllama.js` the worker thread pool is c
 
 `webia/lib/sha256.js` and `webia/lib/audio.js` are trimmed from my own [textarea](https://github.com/Gitguy268/textarea) project (MIT). `webia/lib/engines/clip.js` is a new implementation of CLIP's byte-pair tokenizer, checked token for token against transformers.js.
 
+## Native engines (downloaded or started, not shipped)
+
+`webia-serve` can download these onto the stick from their own GitHub releases, or start them, when you choose them under Engine › Native (stick). None of their code is in this repository.
+
+| Engine | Version | Licence |
+|---|---|---|
+| [mistral.rs](https://github.com/EricLBuehler/mistral.rs) | 0.9.5 | MIT |
+| [colibri](https://github.com/JustVugg/colibri) | 2.4.0 | Apache-2.0 |
+| [Strata](https://github.com/Niko1221/Strata) | whatever you installed (not downloaded by Webia) | MIT |
+
 ## Ideas from other projects
 
 Nothing below is copied; the ideas are credited.

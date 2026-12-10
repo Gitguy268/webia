@@ -4,6 +4,8 @@
 
 Run AI models in your browser, from a USB stick. No account, no install, nothing leaves your computer.
 
+Try it online: [gitguy268.github.io/webia](https://gitguy268.github.io/webia/) · [gitguy268-webia.vercel.app](https://gitguy268-webia.vercel.app/)
+
 [What it does](#what-it-does) · [Start](#start) · [Models](#models) · [Browsers](#browsers) · [Tested](#tested) · [How it works](#how-it-works) · [Licence](#licence)
 
 ![MIT licence](https://img.shields.io/badge/licence-MIT-0f8b8d) ![llama.cpp in the browser](https://img.shields.io/badge/llama.cpp-wllama%203.13-7a4fd6) ![WebGPU or CPU](https://img.shields.io/badge/runs%20on-WebGPU%20or%20CPU-f2921d) ![Mac, Windows, Linux](https://img.shields.io/badge/stick-Mac%20%7C%20Windows%20%7C%20Linux-2b3a67)
@@ -26,6 +28,8 @@ Webia is a simpler take on my [LvW-harness](https://github.com/Gitguy268/LvW-har
 | Video | Describe a scene and get a short 1280 × 704 clip, very slowly (experimental) | Wan2.2 5B on Karume (WebGPU) |
 
 The **Engine** menu in the header picks what runs GGUF models in Chat, Hear and Speak: llama.cpp through wllama (the default) or omni.cpp's WebAssembly build. Both stay in the tab. omni uses its WebGPU build when the browser has a GPU, memory64 and JSPI (recent Chrome), and its CPU build otherwise. A model folder can ask for omni with `"engine": "omni"` in its `webia.json`. omni doesn't take audio inside a chat or copy a voice from a recording; those need llama.cpp.
+
+A third choice, Native (stick), runs Chat in a program next to the browser instead of in the tab, for models that are too big for a tab. See [Native engines](#native-engines).
 
 The box does three things. Paste a link and it adds that model, with no model loaded it searches Hugging Face, and with one loaded it chats. Links from Hugging Face, ModelScope, GitHub and GitLab work, for a whole repository (Webia offers the sizes and picks Q4_K_M) or for one file. A model's `mmproj` file (what lets it see pictures or hear audio) is found and fetched with it.
 
@@ -95,6 +99,22 @@ models/<file>.gguf        a GGUF copied in by hand (shown as a chat model)
 
 </details>
 
+## Native engines
+
+When Webia runs from the stick (or any local start of `webia-serve`), Engine › Native (stick) hands Chat to a native program. `webia-serve` starts it on `127.0.0.1` only and passes its OpenAI API through at `/engine/v1/`. Only one runs at a time, and it stops when Webia stops. On the hosted copies (GitHub Pages, Vercel) the choice is greyed out, because there is no `webia-serve` there to start anything.
+
+| Engine | What it is good for | How Webia gets it | Needs on the computer |
+|---|---|---|---|
+| [mistral.rs](https://github.com/EricLBuehler/mistral.rs) 0.9.5 | any GGUF chat model from the stick, on Metal or the CPU | downloaded onto the stick the first time you use it (34 to 51 MB), checked against a SHA-256 pinned in `serve/engines.go` | nothing |
+| [colibri](https://github.com/JustVugg/colibri) 2.4.0 | big mixture-of-experts models with experts read from disk; also Qwen3, Qwen3.5 and LFM3 GGUFs | the same way (7 to 24 MB) | Python 3, and on a Mac `brew install libomp` |
+| [Strata](https://github.com/Niko1221/Strata) | Strata's own large models (Qwen3.8-Flash-Next and others) | not downloaded by Webia: install Strata from its page. Webia uses a Strata that is already serving, or starts your saved Strata setup with `strata launch --no-tui --access local`, never with `--yes`, so it never starts a model download by itself | Strata |
+
+The engines land in `engines/<system>-<processor>/<name>/` on the stick, so one stick can hold the Mac, Windows and Linux builds side by side. They take text only; pictures, Hear and Speak stay on the in-tab engines. Strata answers with its own model whatever chat model is picked.
+
+colibri's model folder records the GGUF's full path, which changes from computer to computer, so Webia makes it again (in the computer's temp folder, under a second) each time colibri starts.
+
+AirLLM is not here: it needs Python and PyTorch, which a stick can't bring along. It is in [LvW-harness](https://github.com/Gitguy268/LvW-harness) instead.
+
 ## Browsers
 
 | Browser | Runs models on | Notes |
@@ -127,6 +147,11 @@ On a MacBook Air M4 (16 GB), 2026-11-26 to 29. These used Playwright 1.65.1 and 
 | Kit zip unpacked onto an exFAT disk image, started with `start.command`, model downloaded onto it | answers; a second stick takes the next port |
 | Wan2.2 video, 5 frames, read from the stick, Chromium WebGPU | 17.5 minutes, a recognisable cat |
 | Live pasted links (`node tests/live/links.mjs`): Hugging Face, ModelScope, GitHub, GitLab, a GitHub release file through `webia-serve` | pass, 8 of 8 |
+| Native engines (2026-12-07), kit on an exFAT disk image: mistral.rs downloaded by `webia-serve`, Qwen3 0.6B Q8_0 from the stick, Chromium | "Hi! How can I assist you today?", 16 s including the download; listens on 127.0.0.1 only |
+| The same with colibri (Python 3.15, Homebrew libomp) | "Hello!"; switching engines stopped mistral.rs, Ctrl+C on `webia-serve` stopped colibri and its engine |
+| Strata through `webia-serve`, against a mock server on Strata's port | attaches and streams; a real Strata model was not run (the smallest one for this Mac is a 68 GB download) |
+| Hosted copy (plain web server) | Native (stick) shown greyed out |
+| `webia-serve` engine tests: listing, cross-origin start refused, model path escapes, zip with `../`, wrong SHA-256 refused, a fake engine streamed through the proxy | pass |
 
 | Not tested | Why |
 |---|---|
@@ -136,6 +161,8 @@ On a MacBook Air M4 (16 GB), 2026-11-26 to 29. These used Playwright 1.65.1 and 
 | Whether the Qwen3-TTS voice sounds like the reference | not judged |
 | Double-clicking `start.command` in Finder | it was run from a shell, so the Gatekeeper prompt was not seen |
 | Safari itself (only Playwright's WebKit) | |
+| Native engines on Windows and Linux | the download names and hashes are pinned, but not run there |
+| colibri on a Qwen3.5 GGUF with fused `attn_qkv_gate` tensors (newer llama.cpp converters) | colibri 2.4.0 refuses it ("missing ... in_proj_qkv"); Qwen3 works |
 
 ## Video
 
@@ -159,10 +186,11 @@ Webia gives Karume the model as a local directory: byte ranges read from the sti
 | `webia/lib/engines/omni.js` | omni.cpp's worker (`webia/vendor/omni/`), with the same calls as `llm.js` |
 | `webia/lib/engines/image.js`, `clip.js` | SD-Turbo: CLIP tokenizer, text encoder, one UNet step at sigma 14.6146, VAE decoder |
 | `webia/lib/engines/music.js` | MusicGen through transformers.js, fed from the model folder instead of the network |
+| `webia/lib/engines/native.js` | the native engines through `webia-serve` (`/api/engines`, `/engine/v1/`), with the same chat call as `llm.js` |
 | `webia/lib/engines/video.js` | Wan2.2 through Karume, read as a local directory (byte ranges from the stick), turned into a WebM or MP4 |
 | `webia/lib/links.js` | reads Hugging Face, ModelScope, GitHub and GitLab links, groups quants and split files, pairs `mmproj` |
 | `webia/lib/library.js` | the three places models live: stick (`webia-serve`), picked folder, browser storage |
-| `serve/` | `webia-serve`, Go standard library only: static files with range requests and COOP/COEP, downloads, listing proxy, kit zip |
+| `serve/` | `webia-serve`, Go standard library only: static files with range requests and COOP/COEP, downloads, listing proxy, kit zip, native engines (`serve/engines.go`) |
 | `scripts/build.sh` | builds `webia-serve` for macOS arm64/x64, Linux x64/arm64, Windows x64 |
 
 Models load as `Blob`s: a file from a picked folder or the browser's storage is read where it lies, and a file on the stick is streamed over localhost. Only one model is held at a time; switching modes lets the last one go.
