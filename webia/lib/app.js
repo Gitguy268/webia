@@ -32,12 +32,78 @@ const MODES = {
   hear: {placeholder: 'Press the microphone, or add an audio file, to turn speech into text', engines: ['gguf', 'omni']},
   speak: {placeholder: 'Type something to hear it read out loud', engines: ['gguf', 'omni']},
   image: {placeholder: 'Describe a picture to make', engines: ['sdturbo']},
-  music: {placeholder: 'Describe some music, e.g. "calm piano with soft rain"', engines: ['musicgen']},
+  music: {placeholder: 'Describe some music, e.g. "calm piano with soft rain"', engines: ['musicgen', 'music-m']},
   video: {placeholder: 'Describe a short video, e.g. "a cat walks on the grass"', engines: ['karume']},
 }
 const KIND_NAMES = {chat: 'chat', hear: 'speech to text', speak: 'voice', image: 'image', music: 'music', video: 'video'}
 
 // Video lengths offered, with the time a MacBook Air M4 needs (measured for 5 frames, scaled for the rest).
+const MUSIC_LENGTHS = [10, 20, 30, 60]
+const MUSIC_ROLES = ['bass', 'drums', 'other', 'bass+drums', 'bass+other', 'drums+other', 'bass+drums+other']
+
+/** Music mode with Magenta RealTime: it can play along with an attached track. */
+function musicM(mode = state.mode) {
+  return mode === 'music' && currentModel('music')?.engine === 'music-m'
+}
+
+function musicOptions() {
+  const o = state.musicM
+  const save = () => prefs.set('musicM', o)
+  const part = el('select', {'aria-label': 'Part to play'},
+    el('option', {value: '', text: 'any part', selected: !o.role}),
+    ...MUSIC_ROLES.map((r) => el('option', {value: r, text: r, selected: o.role === r})))
+  part.addEventListener('change', () => { o.role = part.value; save(); state.live?.update({role: o.role}) })
+  const length = el('select', {'aria-label': 'Music length'},
+    ...MUSIC_LENGTHS.map((n) => el('option', {value: String(n), text: `${n} s`, selected: o.seconds === n})))
+  length.addEventListener('change', () => { o.seconds = Number(length.value); save() })
+  const slider = (label, key, max) => {
+    const out = el('output', {text: o[key].toFixed(1)})
+    const input = el('input', {type: 'range', min: '0', max: String(max), step: '0.1', value: String(o[key]), 'aria-label': label})
+    input.addEventListener('input', () => {
+      o[key] = Number(input.value)
+      out.textContent = o[key].toFixed(1)
+      save()
+      state.live?.update({guidance: {style: o.style, audio: o.audio, role: o.roleCfg}})
+    })
+    return el('label', {class: 'slider'}, el('span', {text: label}), input, out)
+  }
+  const more = el('details', {class: 'music-guidance'}, el('summary', {text: 'Guidance'}),
+    slider('Description', 'style', 4), slider('Track', 'audio', 4), slider('Part', 'roleCfg', 8))
+  const items = [part, ' · ', length, ' · ', more]
+  // Live: the microphone in, the accompaniment out, through Music-M.rs on the stick (webia-serve).
+  if (state.stores.stick && currentModel('music')?.store?.kind === 'stick') {
+    items.push(' · ', el('button', {class: 'link', type: 'button', text: state.live ? 'Stop live' : 'Play live',
+      title: 'Play along with the microphone in real time (use headphones)', onclick: () => toggleLive().catch(toastError)}))
+  }
+  return items
+}
+
+async function toggleLive() {
+  if (state.live) {
+    const live = state.live
+    state.live = null
+    await live.stop()
+    renderStatus()
+    return
+  }
+  const model = currentModel('music')
+  const reply = addMessage('assistant', model.name)
+  reply.body.append(el('span', {class: 'working', text: 'Starting live music'}))
+  const say = (t) => { if (reply.body.firstChild) reply.body.firstChild.textContent = t }
+  await llm.unload()
+  await releaseMedia()
+  const {startLive} = await import('./engines/magenta-live.js')
+  const o = state.musicM
+  try {
+    state.live = await startLive({model, prompt: $('#q').value.trim(), role: o.role,
+      guidance: {style: o.style, audio: o.audio, role: o.roleCfg}, say})
+    window.webiaLive = () => state.live?.counts() ?? null // read by tests/e2e/magenta-live.mjs
+  } catch (e) {
+    reply.body.replaceChildren(el('div', {class: 'error', text: e.message}))
+  }
+  renderStatus()
+}
+
 const VIDEO_LENGTHS = [
   {frames: 5, label: '5 frames, about 17 min on a fast laptop'},
   {frames: 9, label: '9 frames, about 25 min'},
@@ -76,6 +142,9 @@ const state = {
   attachment: null, // {kind: 'image'|'audio', name, data: ArrayBuffer, url}
   running: null, // AbortController of the current answer
   videoFrames: prefs.get('videoFrames', 5),
+  // Magenta RealTime (engine music-m): part, length and the three guidance strengths.
+  musicM: {role: '', seconds: 10, style: 1.4, audio: 0.6, roleCfg: 3.6, ...prefs.get('musicM', {})},
+  live: null, // a running live Magenta session: {update, stop}
   download: null, // AbortController of the current download
 }
 
@@ -265,6 +334,11 @@ function renderStatus() {
     length.addEventListener('change', () => { state.videoFrames = Number(length.value); prefs.set('videoFrames', state.videoFrames) })
     box.append(' · ', length)
   }
+  if (musicM()) box.append(' · ', ...musicOptions())
+  if (state.mode === 'music') {
+    $('#attach').hidden = !musicM()
+    if (!musicM() && state.attachment) clearAttachment()
+  }
   const here = llm.loaded()
   if (here?.key === keyOf(m)) engine.textContent = ` · on ${here.backend}`
   else engine.textContent = ` · on ${placeName(m.store)}`
@@ -280,8 +354,8 @@ function setMode(mode) {
   $('#q').placeholder = MODES[mode].placeholder
   $('#mic').hidden = !(mode === 'hear' && state.device?.mic)
   $('#search').hidden = !['chat', 'hear', 'speak'].includes(mode)
-  $('#attach').hidden = !['chat', 'hear', 'speak'].includes(mode)
-  $('#attach').title = {chat: 'Add a picture', hear: 'Add an audio file', speak: 'Add a voice sample to copy'}[mode] ?? ''
+  $('#attach').hidden = !(['chat', 'hear', 'speak'].includes(mode) || musicM(mode))
+  $('#attach').title = {chat: 'Add a picture', hear: 'Add an audio file', speak: 'Add a voice sample to copy', music: 'Add a track to play along with'}[mode] ?? ''
   $('#attach-file').accept = mode === 'chat' ? 'image/*' : 'audio/*'
   clearAttachment()
   renderStatus()
@@ -386,9 +460,17 @@ async function submit() {
       if (!text) return
       return say(text)
     case 'image':
-    case 'music':
       if (!text) return
-      return make(state.mode, text)
+      return make('image', text)
+    case 'music':
+      if (state.live) {
+        // While playing live, the box changes the description.
+        state.live.update({prompt: text})
+        q.value = ''
+        return
+      }
+      if (!text && !(musicM() && state.attachment?.kind === 'audio')) return
+      return make('music', text)
     case 'video':
       if (!text) return
       return make('video', text)
@@ -647,8 +729,14 @@ async function say(text) {
 /** Let picture and music models go before a llama.cpp model needs the memory. */
 async function releaseMedia() {
   if (state.usedImage) await (await import('./engines/image.js')).release()
-  if (state.usedMusic) (await import('./engines/music.js')).release()
+  if (state.usedMusic) await releaseMusic()
   state.usedImage = state.usedMusic = false
+}
+
+async function releaseMusic() {
+  const [musicgen, magenta] = await Promise.all([import('./engines/music.js'), import('./engines/magenta.js')])
+  musicgen.release()
+  magenta.release()
 }
 
 /** Image or music from a prompt. */
@@ -660,8 +748,11 @@ async function make(mode, text) {
     return openModels()
   }
   $('#q').value = ''
+  // Magenta RealTime plays along with an attached track.
+  const track = mode === 'music' && model.engine === 'music-m' && state.attachment?.kind === 'audio' ? state.attachment : null
+  if (track) clearAttachment()
   const mine = addMessage('user', 'You')
-  mine.body.textContent = text
+  mine.body.textContent = track ? `${text || 'Play along'} (with ${track.name})` : text
   const reply = addMessage('assistant', model.name)
   reply.body.append(el('span', {class: 'working', text: 'Starting'}))
   const say = (t) => { if (reply.body.firstChild) reply.body.firstChild.textContent = t }
@@ -671,7 +762,7 @@ async function make(mode, text) {
       if (mode === 'image') {
         const {generateImage} = await import('./engines/image.js')
         state.usedImage = true
-        if (state.usedMusic) (await import('./engines/music.js')).release()
+        if (state.usedMusic) await releaseMusic()
         const png = await generateImage({model, prompt: text, backend: state.backend, device: state.device, signal, onStatus: say})
         const url = URL.createObjectURL(png)
         reply.body.replaceChildren(el('img', {class: 'shot', src: url, alt: text, onload: () => reply.msg.scrollIntoView({block: 'end', behavior: 'smooth'})}))
@@ -697,6 +788,17 @@ async function make(mode, text) {
           first.className = 'shot'
           reply.body.replaceChildren(first)
         }
+      } else if (model.engine === 'music-m') {
+        const {generateMagenta} = await import('./engines/magenta.js')
+        state.usedMusic = true
+        if (state.usedImage) await (await import('./engines/image.js')).release()
+        const o = state.musicM
+        const wav = await generateMagenta({model, prompt: text, seconds: o.seconds, track: track?.data ?? null, role: o.role,
+          guidance: {style: o.style, audio: o.audio, role: o.roleCfg}, signal, onStatus: say})
+        const url = URL.createObjectURL(wav)
+        reply.body.replaceChildren(el('audio', {controls: true, src: url}))
+        reply.msg.append(el('div', {class: 'tools'}, el('a', {href: url, download: 'webia-music.wav', text: 'Save'}),
+          el('span', {class: 'muted', text: track ? 'with your track mixed in' : ''})))
       } else {
         const {generateMusic} = await import('./engines/music.js')
         state.usedMusic = true

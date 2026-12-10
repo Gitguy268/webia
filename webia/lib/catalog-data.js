@@ -247,6 +247,141 @@ export const READY = [
     "size": 659375436
   },
   {
+    "id": "music-m-q4",
+    "kind": "music",
+    "name": "Magenta RealTime 3 (q4)",
+    "engine": "music-m",
+    "quant": "q4",
+    "repo": "Lucasgitguy-co/Music-M.rs",
+    "files": [
+      {
+        "path": "q4/config.json",
+        "size": 425
+      },
+      {
+        "path": "q4/model-00001-of-00003.safetensors",
+        "size": 494036560,
+        "sha256": "99206400a7d716fd64167327970c50034f14052c8ff2443ffdedfbb58015dd78"
+      },
+      {
+        "path": "q4/model-00002-of-00003.safetensors",
+        "size": 499241888,
+        "sha256": "b229d6eaf647b7d09ebcab5d66fe67443f24bcc889a8184cf730fe8ff87b2dc9"
+      },
+      {
+        "path": "q4/model-00003-of-00003.safetensors",
+        "size": 425127304,
+        "sha256": "66d4d8513842bdc0653f4604b40c1aa11ebff3559154e7c07d1084bb661a772d"
+      },
+      {
+        "path": "spectrostream/codec.safetensors",
+        "size": 102505976,
+        "sha256": "46ae454019d88b13a774507eb8a77312264cb737043ef5c280acc23126f2c780"
+      },
+      {
+        "path": "musiccoca/spm.model",
+        "size": 517448,
+        "sha256": "ff325a99b61ba5726cf6437cde6eefbb633dbaa363a684f7a97ed99b55202cca"
+      },
+      {
+        "path": "musiccoca/text_encoder.tflite",
+        "size": 418674324,
+        "sha256": "e1222e3418cbe8cc2623939571bae8e9ab6f0d511404b0d83da69f4e6e11b272"
+      },
+      {
+        "path": "musiccoca/pretrained_vector_quantizer.tflite",
+        "size": 72422108,
+        "sha256": "7a8a19e2119ad405818eae84a331a970f1a582b3389d4bfd27814f75b455a444"
+      },
+      {
+        "path": "musiccoca/mapper.tflite",
+        "size": 86166664,
+        "sha256": "2f9743cc8f121a588b69c7f4d79a2a4111ce81864cbde8830054cd5e97f3d717"
+      }
+    ],
+    "licence": "CC-BY-4.0 and Google's terms of use",
+    "needsGpu": true,
+    "does": "Google's live music model. Describe music, or add a track and pick a part, and it plays along. Needs WebGPU.",
+    "host": "hf",
+    "commit": "42534e00e36c3ac1690688728d0bfba7d93f800f",
+    "size": 2098692697
+  },
+  {
+    "id": "music-m-q8",
+    "kind": "music",
+    "name": "Magenta RealTime 3 (q8)",
+    "engine": "music-m",
+    "quant": "q8",
+    "repo": "Lucasgitguy-co/Music-M.rs",
+    "files": [
+      {
+        "path": "q8/config.json",
+        "size": 530
+      },
+      {
+        "path": "q8/model-00001-of-00006.safetensors",
+        "size": 490508624,
+        "sha256": "197995e9e68957e6e07886d2f28eb1f751a853f856998996594ab222dc6c7032"
+      },
+      {
+        "path": "q8/model-00002-of-00006.safetensors",
+        "size": 495143656,
+        "sha256": "4f0d4c55fbe38bcebbb759d0e31ec02ca8c77df7dbbb395d3c5e67cd374fd2b8"
+      },
+      {
+        "path": "q8/model-00003-of-00006.safetensors",
+        "size": 498485760,
+        "sha256": "f384ab88a9cf5d91baafb4101cbb54861b184d4045722a2e1625b12a79e593ff"
+      },
+      {
+        "path": "q8/model-00004-of-00006.safetensors",
+        "size": 478367640,
+        "sha256": "fbf11192ddd64c9f65dabc89b1a696885a38c31c31bfa7d26159f062e9a2d855"
+      },
+      {
+        "path": "q8/model-00005-of-00006.safetensors",
+        "size": 498614920,
+        "sha256": "eb7f78497f045b3f015ab1483730b85cfd6ab1be9fa872f2b30d2d8b5c41377e"
+      },
+      {
+        "path": "q8/model-00006-of-00006.safetensors",
+        "size": 26832704,
+        "sha256": "45f1d562863ac0f696cc4abb91c3d0fc77d356088588dddb59fdc7cff43591c2"
+      },
+      {
+        "path": "spectrostream/codec.safetensors",
+        "size": 102505976,
+        "sha256": "46ae454019d88b13a774507eb8a77312264cb737043ef5c280acc23126f2c780"
+      },
+      {
+        "path": "musiccoca/spm.model",
+        "size": 517448,
+        "sha256": "ff325a99b61ba5726cf6437cde6eefbb633dbaa363a684f7a97ed99b55202cca"
+      },
+      {
+        "path": "musiccoca/text_encoder.tflite",
+        "size": 418674324,
+        "sha256": "e1222e3418cbe8cc2623939571bae8e9ab6f0d511404b0d83da69f4e6e11b272"
+      },
+      {
+        "path": "musiccoca/pretrained_vector_quantizer.tflite",
+        "size": 72422108,
+        "sha256": "7a8a19e2119ad405818eae84a331a970f1a582b3389d4bfd27814f75b455a444"
+      },
+      {
+        "path": "musiccoca/mapper.tflite",
+        "size": 86166664,
+        "sha256": "2f9743cc8f121a588b69c7f4d79a2a4111ce81864cbde8830054cd5e97f3d717"
+      }
+    ],
+    "licence": "CC-BY-4.0 and Google's terms of use",
+    "needsGpu": true,
+    "does": "The same, a bit closer to the original and slower. For a stick with room to spare.",
+    "host": "hf",
+    "commit": "42534e00e36c3ac1690688728d0bfba7d93f800f",
+    "size": 3168240354
+  },
+  {
     "id": "wan2.2-5b",
     "kind": "video",
     "name": "Wan2.2 5B (experimental)",

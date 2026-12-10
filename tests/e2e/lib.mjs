@@ -7,10 +7,10 @@ export function cap(ms) {
   setTimeout(() => { console.error(`TIMEOUT after ${ms / 1000}s`); process.exit(2) }, ms).unref?.()
 }
 
-export async function open({browser = 'chromium', profile, headless = true} = {}) {
+export async function open({browser = 'chromium', profile, headless = true, args = []} = {}) {
   const engine = {chromium, firefox, webkit}[browser]
   const opts = {headless, viewport: {width: 1280, height: 860}}
-  if (browser === 'chromium') opts.args = ['--enable-unsafe-webgpu', '--use-angle=metal']
+  if (browser === 'chromium') opts.args = ['--enable-unsafe-webgpu', '--use-angle=metal', ...args]
   const ctx = profile ? await engine.launchPersistentContext(profile, opts) : await (await engine.launch(opts)).newContext({viewport: opts.viewport})
   const page = ctx.pages?.()[0] ?? await ctx.newPage()
   const logs = []

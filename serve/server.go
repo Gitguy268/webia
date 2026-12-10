@@ -102,7 +102,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Webia only answers on localhost.", http.StatusForbidden)
 		return
 	}
-	if r.Method != http.MethodGet && r.Method != http.MethodHead && !s.originAllowed(r) {
+	// A WebSocket upgrade is a GET, but browsers let any site open one, so it needs the Origin check too.
+	upgrade := strings.EqualFold(r.Header.Get("Upgrade"), "websocket")
+	if (upgrade || r.Method != http.MethodGet && r.Method != http.MethodHead) && !s.originAllowed(r) {
 		http.Error(w, "This request did not come from the Webia page.", http.StatusForbidden)
 		return
 	}
