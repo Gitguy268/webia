@@ -1,30 +1,26 @@
-// README pictures, from a running Webia with the models downloaded.
+// README pictures from a running Webia with Qwen3.5 and SD-Turbo installed.
+import assert from 'node:assert/strict'
 import {open, answer, cap} from './lib.mjs'
 cap(900000)
 const OUT = process.env.SHOTS
-const MEDIA = process.env.MEDIA
 const {ctx, page} = await open({profile: `${process.env.OUT}/profile-shots`})
-await page.setViewportSize({width: 1200, height: 760})
-await page.waitForTimeout(800)
-await page.screenshot({path: `${OUT}/home.png`})
-// chat about a picture
-await page.click('#open-models')
-await page.locator('#mine .result', {hasText: 'Qwen3.5'}).locator('button', {hasText: /Use|In use/}).click()
-if (await page.locator('#models[open]').count()) await page.keyboard.press('Escape')
-await page.click('.modes button[data-mode=chat]')
-await page.setInputFiles('#attach-file', `${MEDIA}/photo.jpg`)
-await page.waitForSelector('#attachment:not([hidden])')
-await page.fill('#q', 'What is in this picture? One sentence.')
-await page.keyboard.press('Enter')
-await answer(page)
-await page.waitForTimeout(500)
-await page.screenshot({path: `${OUT}/chat.png`})
-// a picture
-await page.click('.modes button[data-mode=image]')
-await page.fill('#q', 'a lighthouse on a cliff at sunset, photo')
-await page.keyboard.press('Enter')
-await answer(page, 600000)
-await page.waitForTimeout(500)
-await page.screenshot({path: `${OUT}/image.png`})
-await ctx.close()
-process.exit(0)
+try {
+  await page.setViewportSize({width: 1200, height: 900})
+  await page.screenshot({path: `${OUT}/home.png`})
+  await page.selectOption('#tool', 'image')
+  await page.fill('#q', 'a lighthouse on a cliff at sunset, beautiful landscape photograph')
+  await page.keyboard.press('Enter')
+  assert.equal((await answer(page, 600000)).error, null)
+  await page.locator('.shot').evaluate(img => img.decode())
+  await page.screenshot({path: `${OUT}/image.png`})
+  await page.getByText('Use in chat', {exact: true}).click()
+  await page.waitForSelector('#attachment:not([hidden])')
+  await page.fill('#q', 'Describe this picture in one short sentence.')
+  await page.keyboard.press('Enter')
+  const result = await answer(page)
+  console.log(result)
+  assert.ok(result.text && !result.error)
+  await page.screenshot({path: `${OUT}/chat.png`})
+} finally {
+  await ctx.close()
+}

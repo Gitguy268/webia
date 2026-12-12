@@ -4,8 +4,9 @@
 
 First version.
 
-- One page with one box: chat, search Hugging Face, or paste a model link (Hugging Face, ModelScope, GitHub, GitLab).
-- Modes: Chat (with pictures), Hear (speech to text), Speak (text to speech), Image, Music, Video (experimental).
+- One conversation with reviewable dictation, transcription, read-aloud and inline image, music and video tools. Model search and link lookup are separate from chat.
+- Automatic device settings and per-task model selection with manual overrides in Models.
+- Open GGUF files in place or save a validated copy to a drive.
 - Models run in the browser tab: llama.cpp through wllama 3.13, SD-Turbo and MusicGen on ONNX Runtime Web, Wan2.2 on Karume. WebGPU or CPU.
 - Models live on a USB stick (`webia-serve` with `start.command`, `start.bat`, `start.sh`), in a picked folder, or in the browser's own storage.
 - `webia-serve`: static files with range requests and COOP/COEP, resumable checked downloads onto the stick, a listing proxy for ModelScope and GitHub, and a kit zip to copy Webia to another stick.

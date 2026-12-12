@@ -2,7 +2,7 @@
 
 <img src="webia/img/logo.svg" alt="webia" width="240">
 
-Run AI models in your browser, from a USB stick. No account, no install, nothing leaves your computer.
+Run AI models in your browser, from a USB stick. No account or install needed. Inference stays on your computer.
 
 Try it online: [gitguy268.github.io/webia](https://gitguy268.github.io/webia/) · [gitguy268-webia.vercel.app](https://gitguy268-webia.vercel.app/)
 
@@ -10,7 +10,7 @@ Try it online: [gitguy268.github.io/webia](https://gitguy268.github.io/webia/) �
 
 ![MIT licence](https://img.shields.io/badge/licence-MIT-0f8b8d) ![llama.cpp in the browser](https://img.shields.io/badge/llama.cpp-wllama%203.13-7a4fd6) ![WebGPU or CPU](https://img.shields.io/badge/runs%20on-WebGPU%20or%20CPU-f2921d) ![Mac, Windows, Linux](https://img.shields.io/badge/stick-Mac%20%7C%20Windows%20%7C%20Linux-2b3a67)
 
-<img src="docs/screenshots/home.png" alt="Webia's start page: the webia logo, one box, and the modes Chat, Hear, Speak, Image, Music, Video" width="820">
+<img src="docs/screenshots/home.png" alt="Webia’s chat composer with attachments, tools and dictation" width="820">
 
 </div>
 
@@ -18,22 +18,28 @@ Webia is a simpler take on my [LvW-harness](https://github.com/Gitguy268/LvW-har
 
 ## What it does
 
-| Mode | What you do | Runs on |
+| Action | What you do | Runs on |
 |---|---|---|
 | Chat | Ask anything, and add a picture to ask about it | llama.cpp (wllama), or [omni.cpp](https://github.com/Gitguy268/omni.cpp) |
-| Hear | Record or drop audio and get the text | llama.cpp audio models |
+| Transcribe | Dictate a draft or attach audio for a transcript | llama.cpp audio models |
 | Speak | Type text and hear it read out, in a built-in voice or one copied from a short recording | llama.cpp voice models |
 | Image | Describe a picture and get a 512 × 512 image | SD-Turbo on ONNX Runtime Web (WebGPU) |
 | Music | Describe music and get a 10 second clip | MusicGen on transformers.js |
 | Video | Describe a scene and get a short 1280 × 704 clip, very slowly (experimental) | Wan2.2 5B on Karume (WebGPU) |
 
-The **Engine** menu in the header picks what runs GGUF models in Chat, Hear and Speak: llama.cpp through wllama (the default) or omni.cpp's WebAssembly build. Both stay in the tab. omni uses its WebGPU build when the browser has a GPU, memory64 and JSPI (recent Chrome), and its CPU build otherwise. A model folder can ask for omni with `"engine": "omni"` in its `webia.json`. omni doesn't take audio inside a chat or copy a voice from a recording; those need llama.cpp.
+Under **Models → Advanced settings**, choose the GGUF engine for chat, transcription and speech. Options include llama.cpp through wllama (the default) or omni.cpp's WebAssembly build. Both stay in the tab. omni uses its WebGPU build when the browser has a GPU, memory64 and JSPI (recent Chrome), and its CPU build otherwise. A model folder can ask for omni with `"engine": "omni"` in its `webia.json`. omni doesn't take audio inside a chat or copy a voice from a recording; those need llama.cpp.
 
 A third choice, Native (stick), runs Chat in a program next to the browser instead of in the tab, for models that are too big for a tab. See [Native engines](#native-engines).
 
-The box does three things. Paste a link and it adds that model, with no model loaded it searches Hugging Face, and with one loaded it chats. Links from Hugging Face, ModelScope, GitHub and GitLab work, for a whole repository (Webia offers the sizes and picks Q4_K_M) or for one file. A model's `mmproj` file (what lets it see pictures or hear audio) is found and fetched with it.
+### One conversation
 
-<p align="center"><img src="docs/screenshots/chat.png" alt="Chat about a photo of an apple" width="49%"> <img src="docs/screenshots/image.png" alt="A picture made from a sentence" width="49%"></p>
+Type a message or attach a picture. Press the microphone to dictate, press again to stop, then review the draft before sending it. Attach audio for a transcript and choose **Use in chat** to edit it. **Read aloud** speaks an answer. To supply a voice sample for a compatible model, choose **Speak** before attaching the audio.
+
+**Tools** applies to the next request. Pictures, sound and video appear in the conversation with download and retry controls. **Use in chat** attaches a generated image for a vision model. When clipboard support for a media format is missing, **Copy prompt** copies the text. Switching models keeps recent chat turns. Only the current picture goes to a vision request. **New Chat** stops active work, clears the thread and releases its media.
+
+**Models** has a separate Hugging Face search and link lookup for Hugging Face, ModelScope, GitHub and GitLab. Only submit search terms or links you want to send to those sites. Sending a chat without a model keeps the draft local and shows a compatible download with size, licence and destination.
+
+<p align="center"><img src="docs/screenshots/chat.png" alt="Chat about the generated lighthouse" width="49%"> <img src="docs/screenshots/image.png" alt="A picture made from a sentence" width="49%"></p>
 
 ## Start
 
@@ -46,7 +52,7 @@ git clone https://github.com/Gitguy268/webia && cd webia
 
 The first start builds `webia-serve`. `sh scripts/build.sh` builds it for Mac, Windows and Linux at once, which a stick needs.
 
-Your browser opens at `http://localhost:7377`. Click a model under Models, or paste a model link in the box.
+Your browser opens at `http://localhost:7377`. Open **Models** to choose a model, open a local file or look up a model link.
 
 To make a USB stick, run `sh scripts/build.sh`, format the stick exFAT and copy this folder onto it (or, with Webia running, open USB setup and download the kit zip). On any other computer, plug it in and double-click `start.command` or `start.bat`. The page [webia/setup.html](webia/setup.html) walks through it step by step, with the Gatekeeper and SmartScreen prompts.
 
@@ -60,6 +66,13 @@ Opening `index.html` by double-clicking doesn't work, because browsers don't run
 </details>
 
 ## Models
+
+**Open GGUF from computer** or drop files anywhere. Select all numbered parts together (for example `model-00001-of-00002.gguf` and `model-00002-of-00002.gguf`). Include one matching `mmproj` alongside a single model for multimodal input. Webia checks the header and part names. The engine checks the architecture and model data when it loads. Task labels for files without a manifest are estimates based on names and companions.
+
+Laptop files run in place for this visit. Your selected folder stays connected. **Save to drive** makes a permanent copy in a new `models/local-…` directory. Existing destinations are refused. Native GGUF engines need the saved drive copy. Hosted Webia needs a writable folder for this operation. If a folder copy is interrupted by disconnection, the `import.part` marker keeps the partial directory out of the library.
+
+**This device** shows the current selection, storage, acceleration and compatibility warnings. Webia rechecks saved choices on launch, prefers the local Webia drive, then a writable folder, then browser storage. Chat, vision, transcription, speech, image, music and video each use compatible installed models. A model missing a required capability may still fail when loaded. Browser memory reports are approximate, and some browsers omit them.
+
 
 The ready-to-download list is pinned to a commit, with each file's size and SHA-256 (`scripts/catalog.mjs`).
 
@@ -101,7 +114,7 @@ models/<file>.gguf        a GGUF copied in by hand (shown as a chat model)
 
 ## Native engines
 
-When Webia runs from the stick (or any local start of `webia-serve`), Engine › Native (stick) hands Chat to a native program. `webia-serve` starts it on `127.0.0.1` only and passes its OpenAI API through at `/engine/v1/`. Only one runs at a time, and it stops when Webia stops. On the hosted copies (GitHub Pages, Vercel) the choice is greyed out, because there is no `webia-serve` there to start anything.
+When Webia runs from the stick (or any local start of `webia-serve`), Models → Advanced settings → Native (stick) hands Chat to a native program. `webia-serve` starts it on `127.0.0.1` only and passes its OpenAI API through at `/engine/v1/`. Only one runs at a time, and it stops when Webia stops. On the hosted copies (GitHub Pages, Vercel) the choice is greyed out, because there is no `webia-serve` there to start anything.
 
 | Engine | What it is good for | How Webia gets it | Needs on the computer |
 |---|---|---|---|
@@ -109,7 +122,7 @@ When Webia runs from the stick (or any local start of `webia-serve`), Engine ›
 | [colibri](https://github.com/JustVugg/colibri) 2.4.0 | big mixture-of-experts models with experts read from disk; also Qwen3, Qwen3.5 and LFM3 GGUFs | the same way (7 to 24 MB) | Python 3, and on a Mac `brew install libomp` |
 | [Strata](https://github.com/Niko1221/Strata) | Strata's own large models (Qwen3.8-Flash-Next and others) | not downloaded by Webia: install Strata from its page. Webia uses a Strata that is already serving, or starts your saved Strata setup with `strata launch --no-tui --access local`, never with `--yes`, so it never starts a model download by itself | Strata |
 
-The engines land in `engines/<system>-<processor>/<name>/` on the stick, so one stick can hold the Mac, Windows and Linux builds side by side. They take text only; pictures, Hear and Speak stay on the in-tab engines. Strata answers with its own model whatever chat model is picked.
+The engines land in `engines/<system>-<processor>/<name>/` on the stick, so one stick can hold the Mac, Windows and Linux builds side by side. They take text only; pictures, transcription and speech stay on the in-tab engines. Strata answers with its own model whatever chat model is picked.
 
 colibri's model folder records the GGUF's full path, which changes from computer to computer, so Webia makes it again (in the computer's temp folder, under a second) each time colibri starts.
 
@@ -124,9 +137,13 @@ AirLLM is not here: it needs Python and PyTorch, which a stick can't bring along
 | Firefox | CPU | Webia keeps llama.cpp on Firefox's CPU, which is about ten times faster there than its WebGPU |
 | Brave | WebGPU or CPU | Saving into a picked folder is off by default |
 
-The menu at the top right picks Auto, WebGPU or CPU. Pictures and video need WebGPU.
+**Models → Advanced settings** offers Auto, WebGPU or CPU, plus voice and video length. Voice options appear after the first speech request. Auto prefers llama.cpp for GGUF, uses CPU for MusicGen and Firefox chat, and scales context and CPU threads to the browser. Image and video use WebGPU by default. Video requires it.
 
 ## Tested
+
+The unified workspace was exercised on an M4 MacBook Air with SDrive. The same laptop GGUF answered in Playwright Chromium, Firefox and WebKit at 360 px. A drive import reopened in a new server process with external requests blocked. Chromium also ran the microphone flow with a prerecorded WAV, transcription, read-aloud, vision, image generation and music. See [the browser tests](CONTRIBUTING.md#browser-tests).
+
+### Earlier tests
 
 On a MacBook Air M4 (16 GB), 2026-11-26 to 29. These used Playwright 1.65.1 and real model downloads.
 
@@ -181,7 +198,7 @@ Webia gives Karume the model as a local directory: byte ranges read from the sti
 
 | Path | What |
 |---|---|
-| `webia/index.html`, `webia/lib/app.js` | the page: box, modes, models panel, conversation |
+| `webia/index.html`, `webia/lib/app.js` | the composer, tools, models panel and shared conversation |
 | `webia/lib/engines/llm.js` | wllama: chat, pictures in, `createTranscription`, `createSpeech` |
 | `webia/lib/engines/omni.js` | omni.cpp's worker (`webia/vendor/omni/`), with the same calls as `llm.js` |
 | `webia/lib/engines/image.js`, `clip.js` | SD-Turbo: CLIP tokenizer, text encoder, one UNet step at sigma 14.6146, VAE decoder |
@@ -189,11 +206,12 @@ Webia gives Karume the model as a local directory: byte ranges read from the sti
 | `webia/lib/engines/native.js` | the native engines through `webia-serve` (`/api/engines`, `/engine/v1/`), with the same chat call as `llm.js` |
 | `webia/lib/engines/video.js` | Wan2.2 through Karume, read as a local directory (byte ranges from the stick), turned into a WebM or MP4 |
 | `webia/lib/links.js` | reads Hugging Face, ModelScope, GitHub and GitLab links, groups quants and split files, pairs `mmproj` |
+| `webia/lib/gguf.js`, `serve/import.go` | local file selection and Save to drive. Localhost `POST /api/import` takes a bounded JSON manifest line followed by the declared files in order, with Content-Length. The server validates and streams to a hidden directory, then publishes files and manifest in one rename |
 | `webia/lib/library.js` | the three places models live: stick (`webia-serve`), picked folder, browser storage |
 | `serve/` | `webia-serve`, Go standard library only: static files with range requests and COOP/COEP, downloads, listing proxy, kit zip, native engines (`serve/engines.go`) |
 | `scripts/build.sh` | builds `webia-serve` for macOS arm64/x64, Linux x64/arm64, Windows x64 |
 
-Models load as `Blob`s: a file from a picked folder or the browser's storage is read where it lies, and a file on the stick is streamed over localhost. Only one model is held at a time; switching modes lets the last one go.
+Models load as `Blob`s: a file from a picked folder or the browser's storage is read where it lies, and a file on the stick is streamed over localhost. Only one model is held at a time; switching tools lets the last one go.
 
 </details>
 

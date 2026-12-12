@@ -107,5 +107,6 @@ export async function toVideoFile({frames, fps}, {hold = 1} = {}) {
   }
   recorder.stop()
   await done
+  stream.getTracks().forEach(track => track.stop())
   return new Blob(chunks, {type: type.split(';')[0]})
 }

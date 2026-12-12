@@ -63,8 +63,12 @@ func newJobs(s *Server) *Jobs { return &Jobs{s: s, list: map[string]*Job{}} }
 func (j *Jobs) busy(model string) bool {
 	j.mu.Lock()
 	defer j.mu.Unlock()
+	return j.busyLocked(model)
+}
+
+func (j *Jobs) busyLocked(model string) bool {
 	for _, job := range j.list {
-		if job.Model == model && job.State == "running" {
+		if strings.EqualFold(job.Model, model) && job.State == "running" {
 			return true
 		}
 	}
@@ -142,7 +146,9 @@ func (s *Server) startDownload(w http.ResponseWriter, r *http.Request) {
 		}
 		total += f.Size
 	}
-	if s.jobs.busy(req.ID) {
+	s.jobs.mu.Lock()
+	defer s.jobs.mu.Unlock()
+	if s.jobs.busyLocked(req.ID) {
 		jsonError(w, http.StatusConflict, "this model is already downloading")
 		return
 	}
@@ -153,9 +159,7 @@ func (s *Server) startDownload(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	job := &Job{ID: newID(), Model: req.ID, State: "running", Total: total, Started: time.Now().UnixMilli(), cancel: cancel}
-	s.jobs.mu.Lock()
 	s.jobs.list[job.ID] = job
-	s.jobs.mu.Unlock()
 
 	go s.run(ctx, job, req)
 	writeJSON(w, http.StatusAccepted, map[string]string{"job": job.ID})

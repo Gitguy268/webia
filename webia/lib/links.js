@@ -13,7 +13,7 @@
 /** The quant picked when a repository has several, best first. */
 const QUANT_ORDER = ['Q4_K_M', 'Q4_K_S', 'Q4_0', 'IQ4_XS', 'IQ4_NL', 'Q5_K_M', 'Q5_K_S', 'Q5_0', 'Q6_K', 'Q8_0', 'Q3_K_L', 'Q3_K_M', 'IQ3_M', 'Q2_K', 'BF16', 'F16']
 
-const SPLIT = /-(\d{5})-of-(\d{5})\.gguf$/i
+export const SPLIT = /-(\d{5})-of-(\d{5})\.gguf$/i
 
 /**
  * Read a pasted link. Returns null when the text is not a model link.

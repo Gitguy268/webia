@@ -4,9 +4,9 @@
 
 let current = null // {key, info: {engine, model}, backend}
 
-async function api(path, body) {
-  const r = await fetch(path, body === undefined ? {cache: 'no-store'} : {
-    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
+async function api(path, body, signal) {
+  const r = await fetch(path, body === undefined ? {cache: 'no-store', signal} : {
+    method: 'POST', signal, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
   })
   const data = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(data.error || `webia-serve answered ${r.status}`)
@@ -32,14 +32,14 @@ export const loaded = () => current
  * @param {{key: string, engine: string, path?: string, say: (text: string) => void}} options
  *   path: the .gguf inside the stick's models folder (not needed for Strata, which uses its own)
  */
-export async function load({key, engine, path, say}) {
-  let st = (await api('/api/engines')).find((e) => e.name === engine)
+export async function load({key, engine, path, say, signal}) {
+  let st = (await api('/api/engines', undefined, signal)).find((e) => e.name === engine)
   if (!st?.supported) throw new Error(`${st?.label ?? engine} doesn't run on this computer.`)
   if (st.needs) throw new Error(`${st.label} needs ${st.needs}.`)
   if (!st.installed && !st.ownModels) {
     if (!st.installing) await api(`/api/engines/${engine}/install`, {})
     for (;;) {
-      st = (await api('/api/engines')).find((e) => e.name === engine)
+      st = (await api('/api/engines', undefined, signal)).find((e) => e.name === engine)
       if (st.error) throw new Error(`${st.label} download failed: ${st.error}`)
       if (st.installed && !st.installing) break
       say(`Downloading ${st.label} to the stick: ${Math.round((st.done / Math.max(st.total, 1)) * 100)}%`)
@@ -49,7 +49,7 @@ export async function load({key, engine, path, say}) {
   if (current?.key === key) return
   current = null
   say(`Starting ${st.label} (the first start can take a minute)`)
-  const {model} = await api(`/api/engines/${engine}/start`, {model: path ?? ''})
+  const {model} = await api(`/api/engines/${engine}/start`, {model: path ?? ''}, signal)
   current = {key, info: {engine, model}, backend: `${st.label}${st.ownModels ? ` (${model})` : ''}`}
 }
 
@@ -68,7 +68,7 @@ export async function unload() {
  */
 export async function chat({messages, onText, signal, temperature = 0.7, maxTokens = 1024}) {
   if (!current) throw new Error('No native engine is running.')
-  if (messages.some((m) => m.image || m.audio)) throw new Error('Native engines here take text only. Switch the Engine menu to llama.cpp for pictures and audio.')
+  if (messages.some((m) => m.image || m.audio)) throw new Error('Native engines here take text only. Choose llama.cpp in Advanced settings for pictures and audio.')
   const r = await fetch('/engine/v1/chat/completions', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
