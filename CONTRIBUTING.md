@@ -15,16 +15,22 @@ sh scripts/build.sh          # webia-serve for every platform, into bin/
 
 ## Browser tests
 
-The browser tests download real models from Hugging Face (100 MB to 2.5 GB each) into `models/`.
+The browser tests download real models from Hugging Face (100 MB to 13 GB each) into `models/`.
 
 ```sh
 cd tests/e2e && npm ci
-OUT=/tmp/webia-e2e node smoke.mjs                       # home page, SmolLM2 download, one chat
+npx playwright install chromium firefox webkit
+node workspace.mjs            # no weights needed
+node folder.mjs               # save, cancellation and conflicts in a temporary directory
+GGUF=/path/to/model.gguf BROWSER=chromium node laptop.mjs
+OUT=/tmp/webia-e2e WAV=/path/to/speech.wav node voice.mjs
+OUT=/tmp/webia-e2e STEP=chat node smoke.mjs                       # home page, SmolLM2 download, one chat
 OUT=/tmp/webia-e2e ONLY=vision,hear,speak node kinds.mjs
 OUT=/tmp/webia-e2e ONLY=image,music node kinds.mjs
+OUT=/tmp/webia-e2e ONLY=video URL='http://localhost:7377/?videoSteps=2' node kinds.mjs
 ```
 
-`kinds.mjs` expects a picture and a spoken WAV in `$OUT/media` (`red-circle.png`, `speech.wav`).
+Use a disposable library for `SAVE=1 node laptop.mjs` with `GGUF` set. This creates a new drive model. `voice.mjs` uses installed chat, transcription and speech models and a simulated microphone. `kinds.mjs` expects a picture and a spoken WAV in `$OUT/media` (`red-circle.png`, `speech.wav`).
 
 ## Rules
 

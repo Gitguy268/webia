@@ -1,13 +1,20 @@
-// Switching modes frees one model before loading the next: chat, image, chat,
+// Switching tools frees one model before loading the next: chat, image, chat,
 // music, chat on the same page. Needs the three models on the stick.
+import assert from 'node:assert/strict'
 import {open, ready, answer, cap} from './lib.mjs'
 cap(900000)
 const {ctx, page, logs} = await open()
 let failed = 0
 async function step(mode, prompt, selector) {
-  await page.click(`.modes button[data-mode=${mode}]`)
+  await page.selectOption('#tool', mode)
   await page.fill('#q', prompt)
   await page.keyboard.press('Enter')
+  if (mode === 'music') {
+    await page.waitForFunction(() => document.querySelector('.working')?.textContent.includes('Composing'), null, {timeout: 120000})
+    await page.click('#send')
+    assert.equal((await answer(page, 15000)).text, 'Stopped.')
+    await page.locator('.assistant').last().getByText('Retry').click()
+  }
   const a = await answer(page, 600000)
   const ok = !a.error && (selector ? await page.locator('.msg.assistant').last().locator(selector).count() : a.text.length)
   console.log(ok ? 'ok  ' : 'FAIL', mode, a.error ?? a.text.slice(0, 80))

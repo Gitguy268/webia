@@ -6,9 +6,10 @@ Please don't open a public issue. Use GitHub's [private vulnerability reporting]
 
 ## What Webia protects
 
-- The models run inside the browser tab. What you type, say or add never leaves the computer.
-- `webia-serve` listens on `127.0.0.1` only. It answers only requests whose `Host` is `localhost` (so a website can't reach it through DNS rebinding), and it refuses downloads and deletions whose `Origin` isn't its own page.
+- Inference runs locally in the browser or a selected native engine. Chat prompts stay local. Model search, link lookup and downloads contact the selected hosts.
+- `webia-serve` listens on `127.0.0.1` only. It answers only requests whose `Host` is `localhost` (so a website can't reach it through DNS rebinding), and it refuses imports, downloads and deletions whose `Origin` isn't its own page.
 - Downloads go into `models/<id>/` only. File paths with `..`, hidden parts or `webia.json` are refused, and each file is checked against its size and SHA-256 when the source lists them.
+- Local GGUF imports check file paths, part order, headers, byte counts and available space before publishing a new directory. These checks do not authenticate the weights.
 - The listing proxy (`/api/proxy`) only reads from Hugging Face, ModelScope, GitHub and GitLab, and at most 8 MB.
 - The page never puts model output into the page as HTML.
 

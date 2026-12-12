@@ -115,6 +115,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.listModels(w, r)
 	case strings.HasPrefix(p, "/api/models/"):
 		s.deleteModel(w, r, strings.TrimPrefix(p, "/api/models/"))
+	case p == "/api/import":
+		s.importModel(w, r)
 	case p == "/api/download":
 		s.startDownload(w, r)
 	case p == "/api/jobs":
@@ -181,7 +183,7 @@ func (s *Server) static(w http.ResponseWriter, r *http.Request, base, rel string
 	}
 	clean := path.Clean("/" + rel)
 	for _, part := range strings.Split(clean, "/") {
-		if strings.HasPrefix(part, "._") || part == ".git" {
+		if strings.HasPrefix(part, ".import-") || strings.HasPrefix(part, "._") || part == ".git" {
 			http.NotFound(w, r)
 			return
 		}
@@ -300,6 +302,9 @@ func scanModels(dir string) ([]Model, error) {
 					out = append(out, Model{ID: name, Files: []File{{Path: name, Size: fi.Size()}}})
 				}
 			}
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(dir, name, "import.part")); err == nil {
 			continue
 		}
 		m := Model{ID: name}
