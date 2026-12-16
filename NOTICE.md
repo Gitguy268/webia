@@ -54,3 +54,7 @@ Models are not part of Webia and are downloaded by the person using it, from the
 | Wan2.2 TI2V 5B (hdae/karume-wan2.2, with hdae/karume-umt5-xxl) | Apache-2.0 |
 
 The logo and icon in `webia/img/` are original to this project and MIT licensed with it.
+
+## Optional answer model
+
+LvW-Answer is a separately supplied Qwen3.5 fine-tune (Apache-2.0). Web search uses Retrofind (MIT) over localhost. Neither the model nor the search service is bundled.
