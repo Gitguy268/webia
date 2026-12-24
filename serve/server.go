@@ -109,6 +109,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	p := r.URL.Path
 	switch {
+	case p == "/api/retrofind":
+		retrofind(w, r)
 	case p == "/api/info":
 		s.info(w, r)
 	case p == "/api/models":
@@ -412,4 +414,39 @@ func (s *Server) proxy(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(resp.StatusCode)
 	_, _ = io.Copy(w, io.LimitReader(resp.Body, 8<<20))
+}
+
+// Only an explicit search can send text to Retrofind. Never follow a redirect with the query.
+func retrofind(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "POST")
+		jsonError(w, 405, "POST required")
+		return
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1600))
+	q := strings.TrimSpace(string(body))
+	if err != nil || q == "" || len([]rune(q)) > 400 {
+		jsonError(w, 400, "Expected a query of 1 to 400 characters")
+		return
+	}
+	client := http.Client{Timeout: 22 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	req, _ := http.NewRequestWithContext(r.Context(), "GET", "http://127.0.0.1:8898/api/search?q="+url.QueryEscape(q), nil)
+	resp, err := client.Do(req)
+	if err != nil {
+		jsonError(w, 502, "Cannot reach Retrofind")
+		return
+	}
+	defer resp.Body.Close()
+	var data struct {
+		Results []struct {
+			Title   string `json:"title"`
+			Content string `json:"content"`
+			URL     string `json:"url"`
+		} `json:"results"`
+	}
+	if resp.StatusCode != 200 || json.NewDecoder(io.LimitReader(resp.Body, 2<<20)).Decode(&data) != nil || data.Results == nil {
+		jsonError(w, 502, "Invalid Retrofind response")
+		return
+	}
+	writeJSON(w, 200, data)
 }

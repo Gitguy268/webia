@@ -1,5 +1,6 @@
 // Webia's page: one conversation, with a tool for each request.
 
+import {answerPrompt, citedParts} from './answer.js'
 import {detect, modernWasm, tasks, configuration} from './device.js'
 import {laptop, laptopModels, importToFolder, importToStick} from './gguf.js'
 import {READY} from './catalog-data.js'
@@ -30,13 +31,14 @@ let llm = wllama
 
 const prompts = {
   chat: 'Message Webia',
+  answer: 'Search the web via local Retrofind',
   hear: 'Attach audio to transcribe',
   speak: 'Enter text to read aloud',
   image: 'Describe a picture',
   music: 'Describe some music',
   video: 'Describe a short video',
 }
-const KIND_NAMES = {chat: 'chat', vision: 'vision', hear: 'transcription', speak: 'speech', image: 'image', music: 'music', video: 'video'}
+const KIND_NAMES = {answer: 'LvW-Answer GGUF', chat: 'chat', vision: 'vision', hear: 'transcription', speak: 'speech', image: 'image', music: 'music', video: 'video'}
 
 // Video lengths offered, with the time a MacBook Air M4 needs (measured for 5 frames, scaled for the rest).
 const VIDEO_LENGTHS = [
@@ -107,6 +109,7 @@ async function start() {
   $('#native-pick').hidden = state.runner !== 'native'
   if (!VIDEO_LENGTHS.some(v => v.frames === state.videoFrames)) state.videoFrames = 5
   for (const v of VIDEO_LENGTHS) $('#length').append(el('option', {value: v.frames, text: v.label, selected: v.frames === state.videoFrames}))
+  $('#tool option[value=answer]').disabled = !state.stores.stick
   wire()
   await refreshModels()
   const params = new URLSearchParams(location.search)
@@ -295,7 +298,7 @@ async function openFiles(files) {
   state.session.push(...models)
   await refreshModels()
   const model = models.find(m => !config(m, m.kind).warning) ?? models[0]
-  const role = tasks(model).includes(task()) ? task() : model.kind
+  const role = tasks(model).includes(task()) ? task() : tasks(model)[0]
   if (config(model, role).warning) return openModels()
   pickModel(model, role)
   $('#models').close()
@@ -604,7 +607,26 @@ async function execute(role, text, attachment, {dictate = false, read = false} =
   const showText = value => { if (!signal.aborted) renderText(reply.body, value) }
   try {
     let output
-    if (['image', 'music', 'video'].includes(role)) {
+    if (role === 'answer') {
+      say('Searching with Retrofind')
+      const response = await fetch('/api/retrofind', {method: 'POST', body: text, signal})
+      if (!response.ok) throw new Error('Start Retrofind on localhost port 8898 and try again.')
+      const {results} = await response.json()
+      const hits = results.filter(r => /^https?:\/\//i.test(r.url) && r.content?.trim()).slice(0, 5)
+      if (!hits.length) return showText('Not in these results')
+      const list = el('ol', {class: 'sources'}, hits.map(r => el('li', {},
+        el('a', {text: r.title, href: r.url, rel: 'noreferrer', target: '_blank'}),
+        el('p', {text: r.content}))))
+      reply.msg.append(list)
+      reply.body.classList.add('search-answer')
+      await ensureLoaded(model, role, say, signal)
+      say('Reading results')
+      const messages = [{role: 'user', content: answerPrompt(text, hits)}]
+      const answer = await wllama.chat({messages, signal, temperature: 0, maxTokens: 64, onText: () => {}})
+      signal.throwIfAborted()
+      reply.body.replaceChildren(...citedParts(answer, hits).map(p => typeof p === 'string' ? p :
+        el('a', {text: p.text, title: p.hit.title, href: p.hit.url, rel: 'noreferrer', target: '_blank'})))
+    } else if (['image', 'music', 'video'].includes(role)) {
       const file = await generate(model, role, prompt, say, signal)
       signal.throwIfAborted()
       showMedia(file, role, prompt, reply, tools)
@@ -995,7 +1017,7 @@ function renderModels() {
   if (!state.models.length) mine.append(el('p', {class: 'empty', text: 'Open a GGUF above or download a model below.'}))
   for (const m of state.models) {
     const size = m.files.reduce((a, f) => a + (f.size ?? 0), 0)
-    const role = tasks(m).includes(task()) ? task() : m.kind ?? 'chat'
+    const role = tasks(m).includes(task()) ? task() : tasks(m)[0]
     const inUse = currentModel(role) === m
     const warning = config(m, role).warning
     mine.append(el('div', {class: 'result'},
