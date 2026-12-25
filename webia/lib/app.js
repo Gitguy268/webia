@@ -1,6 +1,7 @@
-// Webia's page: the box, the modes, the models panel and the conversation.
+// Webia's page: one conversation, with a tool for each request.
 
-import {detect, modernWasm} from './device.js'
+import {detect, modernWasm, tasks, configuration} from './device.js'
+import {laptop, laptopModels, importToFolder, importToStick} from './gguf.js'
 import {READY} from './catalog-data.js'
 import {StickStore, FolderStore, BrowserStore, browserSpace} from './library.js'
 import {parseLink, isBareRepo, listFiles, groupGguf, modelId} from './links.js'
@@ -8,6 +9,7 @@ import {searchHub, short, kindOf} from './hf.js'
 import {formatSize, encodeWav} from './audio.js'
 import * as wllama from './engines/llm.js'
 import * as omni from './engines/omni.js'
+import * as native from './engines/native.js'
 
 const $ = (s, root = document) => root.querySelector(s)
 const el = (tag, props = {}, ...kids) => {
@@ -26,46 +28,17 @@ const el = (tag, props = {}, ...kids) => {
 // GGUF models run on llama.cpp (wllama) or omni.cpp, both in the tab; `llm` is the one in use.
 let llm = wllama
 
-const MODES = {
-  chat: {placeholder: 'Ask anything, search models, or paste a model link', engines: ['gguf', 'omni']},
-  hear: {placeholder: 'Press the microphone, or add an audio file, to turn speech into text', engines: ['gguf', 'omni']},
-  speak: {placeholder: 'Type something to hear it read out loud', engines: ['gguf', 'omni']},
-  image: {placeholder: 'Describe a picture to make', engines: ['sdturbo']},
-  music: {placeholder: 'Describe some music, e.g. "calm piano with soft rain"', engines: ['musicgen', 'music-m']},
-  video: {placeholder: 'Describe a short video, e.g. "a cat walks on the grass"', engines: ['karume']},
+const prompts = {
+  chat: 'Message Webia',
+  hear: 'Attach audio to transcribe',
+  speak: 'Enter text to read aloud',
+  image: 'Describe a picture',
+  music: 'Describe some music',
+  video: 'Describe a short video',
 }
-const KIND_NAMES = {chat: 'chat', hear: 'speech to text', speak: 'voice', image: 'image', music: 'music', video: 'video'}
+const KIND_NAMES = {chat: 'chat', vision: 'vision', hear: 'transcription', speak: 'speech', image: 'image', music: 'music', video: 'video'}
 
 // Video lengths offered, with the time a MacBook Air M4 needs (measured for 5 frames, scaled for the rest).
-const MUSIC_LENGTHS = [10, 20, 30, 60]
-const MUSIC_ROLES = ['bass', 'drums', 'other', 'bass+drums', 'bass+other', 'drums+other', 'bass+drums+other']
-
-/** Music mode with Magenta RealTime: it can play along with an attached track. */
-function musicM(mode = state.mode) {
-  return mode === 'music' && currentModel('music')?.engine === 'music-m'
-}
-
-function musicOptions() {
-  const o = state.musicM
-  const save = () => prefs.set('musicM', o)
-  const part = el('select', {'aria-label': 'Part to play'},
-    el('option', {value: '', text: 'any part', selected: !o.role}),
-    ...MUSIC_ROLES.map((r) => el('option', {value: r, text: r, selected: o.role === r})))
-  part.addEventListener('change', () => { o.role = part.value; save() })
-  const length = el('select', {'aria-label': 'Music length'},
-    ...MUSIC_LENGTHS.map((n) => el('option', {value: String(n), text: `${n} s`, selected: o.seconds === n})))
-  length.addEventListener('change', () => { o.seconds = Number(length.value); save() })
-  const slider = (label, key, max) => {
-    const out = el('output', {text: o[key].toFixed(1)})
-    const input = el('input', {type: 'range', min: '0', max: String(max), step: '0.1', value: String(o[key]), 'aria-label': label})
-    input.addEventListener('input', () => { o[key] = Number(input.value); out.textContent = o[key].toFixed(1); save() })
-    return el('label', {class: 'slider'}, el('span', {text: label}), input, out)
-  }
-  const more = el('details', {class: 'music-guidance'}, el('summary', {text: 'Guidance'}),
-    slider('Description', 'style', 4), slider('Track', 'audio', 4), slider('Part', 'roleCfg', 8))
-  return [part, ' · ', length, ' · ', more]
-}
-
 const VIDEO_LENGTHS = [
   {frames: 5, label: '5 frames, about 17 min on a fast laptop'},
   {frames: 9, label: '9 frames, about 25 min'},
@@ -95,16 +68,18 @@ const state = {
   stores: {stick: null, folder: null, browser: BrowserStore.supported() ? new BrowserStore() : null},
   place: null, // the store downloads go to
   models: [],
-  mode: 'chat',
+  session: [],
+  voice: prefs.get('voice', ''),
   backend: prefs.get('backend', 'auto'),
-  runner: prefs.get('runner', 'wllama'), // wllama | omni
-  picked: prefs.get('picked', {}), // mode -> "store:id"
+  runner: prefs.get('runner', 'auto'), // wllama | omni | native
+  native: prefs.get('native', 'mistralrs'), // which native engine, when runner is native
+  picked: {...prefs.get('picked', {})}, // mode -> "store:id"
   history: [], // chat messages for the model
   attachment: null, // {kind: 'image'|'audio', name, data: ArrayBuffer, url}
   running: null, // AbortController of the current answer
   videoFrames: prefs.get('videoFrames', 5),
-  // Magenta RealTime (engine music-m): part, length and the three guidance strengths.
-  musicM: {role: '', seconds: 10, style: 1.4, audio: 0.6, roleCfg: 3.6, ...prefs.get('musicM', {})},
+  // Magenta RealTime: part, length and the three guidance strengths.
+  magenta: {role: '', seconds: 10, style: 1.4, audio: 0.6, roleCfg: 3.6, ...prefs.get('magenta', {})},
   download: null, // AbortController of the current download
 }
 
@@ -116,12 +91,25 @@ async function start() {
   state.stores.stick = await StickStore.detect()
   if (!state.stores.stick && !state.device.threads) await isolate()
   await restoreFolder()
-  choosePlace(prefs.get('place', null))
+  choosePlace()
+  const engines = state.stores.stick ? await native.engines() : []
+  for (const opt of $('#native').options) {
+    const engine = engines?.find(e => e.name === opt.value)
+    opt.disabled = !engine?.supported || !!engine.needs
+    if (engine?.needs) opt.textContent += ' · needs ' + engine.needs
+  }
+  $('#runner option[value=native]').disabled = !$('#native option:enabled')
+  $('#backend option[value=webgpu]').disabled = !state.device.webgpu
+  for (const key of ['backend', 'runner', 'native']) {
+    const select = $('#' + key)
+    const allowed = [...select.options].filter(o => !o.disabled)
+    if (!allowed.some(o => o.value === state[key])) state[key] = allowed[0]?.value
+    select.value = state[key]
+  }
+  $('#native-pick').hidden = state.runner !== 'native'
+  if (!VIDEO_LENGTHS.some(v => v.frames === state.videoFrames)) state.videoFrames = 5
+  for (const v of VIDEO_LENGTHS) $('#length').append(el('option', {value: v.frames, text: v.label, selected: v.frames === state.videoFrames}))
   wire()
-  setMode(prefs.get('mode', 'chat'))
-  $('#backend').value = state.backend
-  $('#runner').value = state.runner
-  if (!state.device.webgpu) $('#backend option[value="webgpu"]').textContent = 'WebGPU (not here)'
   await refreshModels()
   const params = new URLSearchParams(location.search)
   if (params.get('models') !== null) openModels()
@@ -179,9 +167,9 @@ async function pickFolder() {
   if (state.savedHandle && !state.stores.folder) {
     // Reconnect the stick folder picked last time.
     try {
-      if ((await state.savedHandle.requestPermission({mode: 'readwrite'})) === 'granted') {
+      if ((await state.savedHandle.requestPermission({mode: 'read'})) === 'granted') {
         state.stores.folder = new FolderStore({handle: state.savedHandle})
-        choosePlace('folder')
+        choosePlace()
         await refreshModels()
         return
       }
@@ -191,11 +179,11 @@ async function pickFolder() {
   }
   if (window.showDirectoryPicker) {
     try {
-      const handle = await window.showDirectoryPicker({id: 'webia-models', mode: 'readwrite'})
+      const handle = await window.showDirectoryPicker({id: 'webia-models', mode: 'read'})
       state.stores.folder = new FolderStore({handle})
       state.savedHandle = handle
       idb((s) => s.put(handle, 'folder')).catch(() => {})
-      choosePlace('folder')
+      choosePlace()
       await refreshModels()
     } catch (e) {
       if (e?.name !== 'AbortError') toastError(e)
@@ -211,16 +199,15 @@ function choosePlace(kind) {
     const store = state.stores[k]
     if (store && store.writable) {
       state.place = store
-      prefs.set('place', k)
       return
     }
   }
-  state.place = state.stores.folder ?? null
+  state.place = null
 }
 
 function placeName(store) {
   if (!store) return 'nowhere'
-  return {stick: 'the USB stick', folder: store.label, browser: 'this browser'}[store.kind]
+  return {laptop: laptop.label, stick: 'the USB stick', folder: store.label, browser: 'this browser'}[store.kind]
 }
 
 /* ---------- models ---------- */
@@ -229,87 +216,123 @@ const keyOf = (m) => `${m.store.kind}:${m.id}`
 
 async function refreshModels() {
   const all = []
+  const warnings = []
+  const available = []
   for (const store of Object.values(state.stores)) {
     if (!store) continue
     try {
       for (const m of await store.list()) all.push({...m, store})
+      if (store.writable) available.push(store)
     } catch (e) {
-      console.warn('Could not list models in', store.label, e)
+      warnings.push(`Cannot read ${store.label}. Reconnect it and reopen Models.`)
+      console.warn(store.label, e)
     }
   }
-  state.models = all
+  state.warnings = warnings
+  if (!available.includes(state.place)) state.place = available[0] ?? null
+  state.models = all.concat(state.session)
   renderStatus()
   if ($('#models').open) renderModels()
 }
 
-function modelsFor(mode) {
-  const engines = MODES[mode].engines
-  return state.models.filter((m) => m.complete !== false && engines.includes(m.engine ?? 'gguf'))
-    .sort((a, b) => (b.kind === mode) - (a.kind === mode))
+function task() {
+  return state.attachment?.kind === 'image' ? 'vision' : $('#tool').value
 }
 
-function currentModel(mode = state.mode) {
-  const list = modelsFor(mode)
-  const want = state.picked[mode]
-  return list.find((m) => keyOf(m) === want) ?? list.find((m) => (m.kind ?? 'chat') === mode) ?? null
+const config = (model, role = task()) => configuration(state.device, model, role, state)
+
+function currentModel(role = task()) {
+  const list = state.models.filter(m => tasks(m).includes(role) && !config(m, role).warning)
+  return list.find(m => keyOf(m) === state.picked[role]) ??
+    list.find(m => m.kind === role) ?? list.find(m => keyOf(m) === state.picked.chat) ?? list[0]
 }
 
-function pickModel(model, mode = model.kind ?? state.mode) {
-  state.picked[mode] = keyOf(model)
-  prefs.set('picked', state.picked)
-  if (MODES[mode]) setMode(mode)
+function pickModel(model, role = model.kind) {
+  state.picked[role] = keyOf(model)
+  if (model.store !== laptop) prefs.set('picked', {...prefs.get('picked', {}), [role]: keyOf(model)})
   renderStatus()
 }
 
-/* ---------- the status line under the box ---------- */
+function summary(model) {
+  const c = config(model)
+  const loaded = llm.loaded()
+  const label = {wllama: 'llama.cpp', omni: 'omni.cpp', sdturbo: 'SD-Turbo', musicgen: 'MusicGen', 'music-m': 'Music-M.rs', karume: 'Karume'}[c.engine] ?? c.engine
+  const active = loaded?.key === keyOf(model) && state.loadedBackend === c.backend
+  if (active && llm === native && loaded.info.engine === c.engine) return loaded.backend
+  if (active && llm === omni && c.engine === 'omni') return loaded.backend
+  if (active && llm === wllama && c.engine === 'wllama') return label + ' · ' + loaded.backend
+  return label + ' · ' + {webgpu: 'WebGPU', cpu: 'CPU', native: 'Native'}[c.backend]
+}
 
-function renderStatus() {
+function renderStatus(role = task()) {
   const box = $('#status-model')
   const engine = $('#status-engine')
   box.replaceChildren()
   engine.textContent = ''
-  const m = currentModel()
-  if (!m) {
-    const ready = READY.find((r) => r.kind === state.mode && r.default)
-    box.append(`No ${KIND_NAMES[state.mode]} model yet. `)
-    if (ready) {
-      box.append(el('button', {class: 'link', type: 'button', text: `Get ${ready.name} (${formatSize(ready.size)})`, onclick: () => downloadReady(ready)}))
-      box.append(' or ')
-    }
-    box.append(el('button', {class: 'link', type: 'button', text: 'choose one', onclick: openModels}))
+  const model = currentModel(role)
+  if (model) {
+    box.append(el('button', {class: 'link', type: 'button', text: model.name, title: 'Change model', onclick: openModels}))
+    engine.textContent = ' · ' + (role === task() ? summary(model) : KIND_NAMES[role]) + ' · ' + placeName(model.store)
     return
   }
-  box.append(el('button', {class: 'link', type: 'button', text: m.name, title: 'Change model', onclick: openModels}))
-  if (state.mode === 'video') {
-    const length = el('select', {'aria-label': 'Video length'}, ...VIDEO_LENGTHS.map((v) => el('option', {value: String(v.frames), text: v.label, selected: v.frames === state.videoFrames})))
-    length.addEventListener('change', () => { state.videoFrames = Number(length.value); prefs.set('videoFrames', state.videoFrames) })
-    box.append(' · ', length)
+  const options = READY.filter(r => tasks(r).includes(role) && !config(r, role).warning)
+  const ready = options.find(r => r.default && (r.kind === role || role === 'vision')) ?? options[0]
+  box.append(`No ${KIND_NAMES[role]} model. `)
+  if (ready && state.place) {
+    box.append(el('button', {class: 'link', type: 'button', text: `Get ${ready.name}`, onclick: () => downloadReady(ready).catch(toastError)}))
+    engine.textContent = ` · ${formatSize(ready.size)} · ${placeName(state.place)} · ${ready.licence}`
+  } else {
+    const candidate = READY.find(r => tasks(r).includes(role))
+    box.append(el('button', {class: 'link', type: 'button', text: 'Open Models', onclick: openModels}))
+    engine.textContent = !state.place ? ' · Choose storage' : candidate ? ' · ' + config(candidate, role).warning : ''
   }
-  if (musicM()) box.append(' · ', ...musicOptions())
-  if (state.mode === 'music') {
-    $('#attach').hidden = !musicM()
-    if (!musicM() && state.attachment) clearAttachment()
-  }
-  const here = llm.loaded()
-  if (here?.key === keyOf(m)) engine.textContent = ` · on ${here.backend}`
-  else engine.textContent = ` · on ${placeName(m.store)}`
 }
 
-/* ---------- modes ---------- */
+async function openFiles(files) {
+  const models = await laptopModels(files)
+  for (const m of models) {
+    m.store = laptop
+    if (state.session.some(x => x.id === m.id) || models.some(x => x !== m && x.id === m.id)) throw new Error('That model name is already open. Choose a different name.')
+  }
+  state.session.push(...models)
+  await refreshModels()
+  const model = models.find(m => !config(m, m.kind).warning) ?? models[0]
+  const role = tasks(model).includes(task()) ? task() : model.kind
+  if (config(model, role).warning) return openModels()
+  pickModel(model, role)
+  $('#models').close()
+  toast(`Opened ${model.name} for this session. Save to drive in Models to keep it.`, null)
+  state.timer = setTimeout(hideToast, 3500)
+}
 
-function setMode(mode) {
-  if (!MODES[mode]) mode = 'chat'
-  state.mode = mode
-  prefs.set('mode', mode)
-  for (const b of document.querySelectorAll('.modes button')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode))
-  $('#q').placeholder = MODES[mode].placeholder
-  $('#mic').hidden = !(mode === 'hear' && state.device?.mic)
-  $('#search').hidden = !['chat', 'hear', 'speak'].includes(mode)
-  $('#attach').hidden = !(['chat', 'hear', 'speak'].includes(mode) || musicM(mode))
-  $('#attach').title = {chat: 'Add a picture', hear: 'Add an audio file', speak: 'Add a voice sample to copy', music: 'Add a track to play along with'}[mode] ?? ''
-  $('#attach-file').accept = mode === 'chat' ? 'image/*' : 'audio/*'
-  clearAttachment()
-  renderStatus()
+async function saveModel(model) {
+  if (state.download) throw new Error('Wait for the current transfer to finish.')
+  const store = state.stores.stick ?? state.stores.folder
+  if (!store?.writable) {
+    if (!state.device.folderWrite) throw new Error('Start Webia locally or use a browser with writable folder access.')
+    await pickFolder()
+    if (state.stores.folder?.writable) return saveModel(model)
+    return
+  }
+  const ctl = new AbortController()
+  state.download = ctl
+  const progress = (done, total) => toast(`Saving ${model.name} · ${formatSize(done)} of ${formatSize(total)}`, done / total)
+  toast(`Saving to ${placeName(store)}`, 0)
+  try {
+    if (store.kind === 'stick') await importToStick(model, ctl.signal, progress)
+    else await importToFolder(model, store.handle, ctl.signal, progress)
+    await refreshModels()
+    const saved = state.models.find(m => m.id === model.id && m.store === store && m.complete)
+    if (!saved) throw new Error('Could not reopen the saved model. Check the drive.')
+    pickModel(saved)
+    toast(`Saved ${model.name} to ${placeName(store)}.`, 1)
+    state.timer = setTimeout(hideToast, 3500)
+  } catch (e) {
+    hideToast()
+    if (e.name !== 'AbortError') throw e
+  } finally {
+    state.download = null
+  }
 }
 
 /* ---------- the box ---------- */
@@ -331,26 +354,47 @@ function wire() {
     e.preventDefault()
     submit().catch(toastError)
   })
-  $('#search').addEventListener('click', () => search(q.value.trim()).catch(toastError))
-  $('#attach').addEventListener('click', () => $('#attach-file').click())
-  $('#attach-file').addEventListener('change', (e) => {
-    const f = e.target.files?.[0]
-    if (f) attach(f).catch(toastError)
+  $('#search-form').onsubmit = e => {
+    e.preventDefault()
+    search($('#query').value.trim()).catch(toastError)
+  }
+  $('#new-chat').onclick = newChat
+  $('#attach').onclick = () => $('#attach-file').click()
+  $('#attach-file').onchange = e => {
+    const file = e.target.files[0]
+    if (file) attach(file).catch(toastError)
     e.target.value = ''
-  })
-  $('#mic').addEventListener('click', () => record().catch(toastError))
-  for (const b of document.querySelectorAll('.modes button')) b.addEventListener('click', () => setMode(b.dataset.mode))
-  $('#backend').addEventListener('change', (e) => {
-    state.backend = e.target.value
-    prefs.set('backend', state.backend)
-    llm.unload().then(renderStatus)
-  })
-  $('#runner').addEventListener('change', (e) => {
-    state.runner = e.target.value
-    prefs.set('runner', state.runner)
-    llm.unload().then(renderStatus)
-  })
-  $('#open-models').addEventListener('click', openModels)
+  }
+  $('#open-gguf').onclick = () => $('#gguf-files').click()
+  $('#gguf-files').onchange = e => {
+    if (e.target.files.length) openFiles([...e.target.files]).catch(toastError)
+    e.target.value = ''
+  }
+  $('#mic').onclick = () => record().catch(toastError)
+  $('#tool').onchange = e => selectTool(e.target.value)
+  $('#length').onchange = e => {
+    state.videoFrames = Number(e.target.value)
+    prefs.set('videoFrames', state.videoFrames)
+  }
+  for (const [id, key] of [['part', 'role'], ['seconds', 'seconds'], ['style', 'style'], ['audio', 'audio'], ['role', 'roleCfg']]) {
+    const input = $('#magenta-' + id)
+    input.value = state.magenta[key]
+    input.onchange = () => {
+      state.magenta[key] = key === 'role' ? input.value : Number(input.value)
+      prefs.set('magenta', state.magenta)
+    }
+  }
+  for (const key of ['backend', 'runner', 'native', 'voice']) {
+    $('#' + key).onchange = e => {
+      state[key] = e.target.value
+      prefs.set(key, state[key])
+      $('#native-pick').hidden = state.runner !== 'native'
+      renderStatus()
+      renderModels()
+    }
+  }
+  $('#open-models').onclick = openModels
+  $('#models').onclose = () => document.body.append($('#toast'))
   $('#pick-folder').addEventListener('click', () => pickFolder().catch(toastError))
   $('#folder-input').addEventListener('change', async (e) => {
     const files = [...(e.target.files ?? [])]
@@ -367,77 +411,103 @@ function wire() {
   })
   $('#toast-cancel').addEventListener('click', () => state.download?.abort())
 
-  // Drop a file anywhere: a picture or audio is attached, a .gguf is used for this visit.
+  // The picker and drag-and-drop share validation and never replace the folder.
   document.addEventListener('dragover', (e) => e.preventDefault())
   document.addEventListener('drop', (e) => {
     e.preventDefault()
     const f = e.dataTransfer?.files?.[0]
     if (!f) return
-    if (/\.gguf$/i.test(f.name)) useDroppedGguf([...e.dataTransfer.files]).catch(toastError)
+    if ([...e.dataTransfer.files].some(file => /\.gguf$/i.test(file.name))) openFiles([...e.dataTransfer.files]).catch(toastError)
     else attach(f).catch(toastError)
   })
 }
 
+function draft(text) {
+  $('#q').value = text
+  $('#q').dispatchEvent(new Event('input'))
+  $('#q').focus()
+}
+
+/** Magenta RealTime can play along with an attached track. */
+const playsAlong = tool => tool === 'music' && currentModel('music')?.engine === 'music-m'
+
+function selectTool(tool) {
+  $('#tool').value = tool
+  $('#q').placeholder = prompts[tool]
+  if (state.attachment && !(state.attachment.kind === 'image' ? tool === 'chat' : ['hear', 'speak'].includes(tool) || playsAlong(tool))) clearAttachment()
+  renderStatus()
+  $('#q').focus()
+}
+
 async function submit() {
-  const q = $('#q')
-  const text = q.value.trim()
-  const link = parseLink(text)
-  if (link && (link.host !== 'url' || /\.gguf$/i.test(text))) {
-    q.value = ''
-    return addFromLink(link)
-  }
   if (state.running) {
     state.running.abort()
+    const working = $('#thread .working')
+    if (working) working.textContent = 'Stopping'
     return
   }
-  switch (state.mode) {
-    case 'chat': {
-      if (!text && !state.attachment) return
-      if (!currentModel('chat')) return search(text)
-      q.value = ''
-      q.dispatchEvent(new Event('input'))
-      return ask(text)
-    }
-    case 'hear':
-      if (state.attachment?.kind === 'audio') return hear(state.attachment)
-      throw new Error('Press the microphone to record, or add an audio file with the paper clip.')
-    case 'speak':
-      if (!text) return
-      return say(text)
-    case 'image':
-      if (!text) return
-      return make('image', text)
-    case 'music':
-      if (!text && !(musicM() && state.attachment?.kind === 'audio')) return
-      return make('music', text)
-    case 'video':
-      if (!text) return
-      return make('video', text)
+  if (recorder) return recorder.state === 'recording' && recorder.stop()
+  const text = $('#q').value.trim()
+  const role = task()
+  if (role === 'hear' && !state.attachment) return $('#attach-file').click()
+  if (!text && !state.attachment) return
+  if (role === 'speak' && !text) return
+  if (role === 'music' && !text && !playsAlong(role)) return
+  if (!currentModel(role)) {
+    renderStatus()
+    toast(`Choose a compatible ${KIND_NAMES[role]} model to continue. Your draft is still here.`, null)
+    state.timer = setTimeout(hideToast, 3500)
+    return
   }
+  const attachment = state.attachment
+  clearAttachment()
+  if (role !== 'hear') draft('')
+  selectTool('chat')
+  await execute(role, text, attachment)
 }
 
 async function attach(file) {
   const kind = file.type.startsWith('image/') ? 'image' : file.type.startsWith('audio/') || /\.(wav|mp3|m4a|ogg|flac|webm)$/i.test(file.name) ? 'audio' : null
   if (!kind) throw new Error('Add a picture or an audio file.')
-  if (kind === 'image' && state.mode !== 'chat') setMode('chat')
-  if (kind === 'audio' && state.mode === 'chat') setMode('hear')
+  const history = state.history
   const data = await file.arrayBuffer()
-  state.attachment = {kind, name: file.name, data, url: URL.createObjectURL(file)}
+  if (history !== state.history) return
+  clearAttachment()
+  state.attachment = {kind, name: file.name, data, file, url: URL.createObjectURL(file)}
+  selectTool(kind === 'image' ? 'chat' : task() === 'speak' || playsAlong(task()) ? task() : 'hear')
   const box = $('#attachment')
   box.replaceChildren(
     kind === 'image' ? el('img', {src: state.attachment.url, alt: ''}) : el('span', {text: '♪'}),
     el('span', {text: file.name}),
-    el('button', {type: 'button', class: 'link', text: 'Remove', onclick: clearAttachment}),
+    el('button', {type: 'button', class: 'link', text: 'Remove', onclick: () => { clearAttachment(); selectTool('chat') }}),
   )
-  if (kind === 'audio' && state.mode === 'hear') box.append(el('button', {type: 'button', class: 'button primary', text: 'Turn into text', onclick: () => hear(state.attachment).catch(toastError)}))
   box.hidden = false
 }
 
 function clearAttachment() {
-  if (state.attachment?.url) URL.revokeObjectURL(state.attachment.url)
+  if (state.attachment) URL.revokeObjectURL(state.attachment.url)
   state.attachment = null
   $('#attachment').hidden = true
   $('#attachment').replaceChildren()
+}
+
+function newChat() {
+  state.running?.abort()
+  if (recorder?.state === 'recording') recorder.stop()
+  state.history = []
+  clearAttachment()
+  for (const node of $('#thread').querySelectorAll('[src]')) {
+    node.pause?.()
+    URL.revokeObjectURL(node.src)
+    node.removeAttribute('src')
+    node.load?.()
+  }
+  $('#thread').replaceChildren()
+  document.body.classList.replace('talking', 'home')
+  draft('')
+  selectTool('chat')
+  if (!state.download) hideToast()
+  if (!state.running) releaseMedia().catch(toastError)
 }
 
 /* ---------- the conversation ---------- */
@@ -452,7 +522,7 @@ function addMessage(role, who) {
   const body = el('div', {class: 'body'})
   const msg = el('div', {class: `msg ${role}`}, el('div', {class: 'who', text: who}), body)
   $('#thread').append(msg)
-  msg.scrollIntoView({block: 'end', behavior: 'smooth'})
+  msg.scrollIntoView({block: 'end'})
   return {msg, body}
 }
 
@@ -479,6 +549,7 @@ function renderText(target, text) {
 }
 
 function busy(on) {
+  for (const control of document.querySelectorAll('#advanced select, #mic')) control.disabled = on
   const send = $('#send')
   send.setAttribute('aria-label', on ? 'Stop' : 'Send')
   send.title = on ? 'Stop' : 'Send'
@@ -487,89 +558,122 @@ function busy(on) {
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
 }
 
-async function run(task) {
+async function ensureLoaded(model, role, say, signal) {
+  const key = keyOf(model)
+  const settings = config(model, role)
+  if (settings.warning) throw new Error(settings.warning)
+  const next = settings.backend === 'native' ? native : settings.engine === 'omni' ? omni : wllama
+  const loaded = llm.loaded()
+  if (next === llm && loaded?.key === key && state.loadedBackend === settings.backend &&
+      (next !== native || loaded.info.engine === settings.engine)) return
+  await llm.unload()
+  await releaseMedia()
+  signal.throwIfAborted()
+  llm = next
+  const paths = model.files.map(f => f.path).filter(p => /\.gguf$/i.test(p))
+  if (llm === native) {
+    const path = [model.base, paths.find(p => !/mmproj/i.test(p))].filter(Boolean).join('/')
+    await native.load({key, engine: settings.engine, path, say, signal})
+  } else {
+    say(`Reading ${model.name} from ${placeName(model.store)}`)
+    const blobs = await model.store.blobs(model, paths, (done, total) => say(`Reading ${model.name} · ${Math.round(done / Math.max(total, 1) * 100)}%`), signal)
+    signal.throwIfAborted()
+    say(`Starting ${model.name}`)
+    try {
+      await llm.load({key, blobs, names: paths, ...settings})
+    } catch (e) {
+      if (settings.backend !== 'webgpu' || state.backend !== 'auto' || signal.aborted) throw e
+      say('Retrying on CPU')
+      await llm.load({key, blobs, names: paths, ...settings, backend: 'cpu'})
+    }
+  }
+  state.loadedBackend = settings.backend
+  signal.throwIfAborted()
+}
+
+const action = (text, fn) => el('button', {class: 'link', type: 'button', text, onclick: () => Promise.resolve().then(fn).catch(toastError)})
+
+async function execute(role, text, attachment, {dictate = false, read = false} = {}) {
+  if (state.running || recorder) throw new Error('Finish or stop the current request first.')
+  const model = currentModel(role)
+  if (!model) return renderStatus(role)
   const ctl = new AbortController()
+  const {signal} = ctl
   state.running = ctl
   busy(true)
+  const prompt = role === 'vision' && !text ? 'What is in this picture?' : text
+  if (!dictate && !read) {
+    const mine = addMessage('user', 'You')
+    if (role === 'vision') mine.body.before(el('img', {class: 'thumb', src: URL.createObjectURL(attachment.file), alt: attachment.name}))
+    if (role === 'hear') mine.body.append(el('audio', {controls: true, src: URL.createObjectURL(attachment.file)}))
+    else mine.body.textContent = prompt || 'Play along'
+    if (role === 'music' && attachment) mine.body.append(el('audio', {controls: true, src: URL.createObjectURL(attachment.file)}))
+  }
+  const reply = addMessage('assistant', dictate ? 'Dictation' : model.name)
+  const working = el('span', {class: 'working', text: 'Starting'})
+  reply.body.append(working)
+  const say = t => { if (!signal.aborted) working.textContent = t }
+  const tools = el('div', {class: 'tools'})
+  const history = state.history
+  const retry = action('Retry', () => execute(role, text, attachment, {dictate, read}))
+  const showText = value => { if (!signal.aborted) renderText(reply.body, value) }
   try {
-    return await task(ctl.signal)
+    let output
+    if (['image', 'music', 'video'].includes(role)) {
+      const file = await generate(model, role, prompt, say, signal, attachment)
+      signal.throwIfAborted()
+      showMedia(file, role, prompt, reply, tools)
+    } else {
+      await ensureLoaded(model, role, say, signal)
+      if (role === 'hear') {
+        say('Transcribing')
+        const samples = await toSamples(attachment.data, 16000)
+        output = await llm.transcribe({samples, signal, onText: showText})
+        signal.throwIfAborted()
+        if (dictate) {
+          if (!output) throw new Error('No speech heard. Try recording again.')
+          draft([$('#q').value, output].filter(Boolean).join(' '))
+          reply.msg.remove()
+          if (!$('#thread').childElementCount) document.body.classList.replace('talking', 'home')
+          return
+        }
+        tools.append(action('Use in chat', () => { selectTool('chat'); draft(output) }))
+      } else if (role === 'speak') {
+        say('Speaking')
+        const voices = llm.voices()
+        const voice = voices.includes(state.voice) ? state.voice : ''
+        $('#voice').replaceChildren(el('option', {value: '', text: 'Model default'}), ...voices.map(v => el('option', {value: v, text: v, selected: v === voice})))
+        if (attachment && llm === omni) throw new Error('Voice samples require llama.cpp in Advanced settings.')
+        const reference = attachment ? encodeWav(await toSamples(attachment.data, 24000), 24000).buffer : undefined
+        const file = await llm.speak({text, voice: voice || voices[0], reference, signal})
+        signal.throwIfAborted()
+        showMedia(file, role, text, reply, tools)
+      } else {
+        say('Thinking')
+        const turn = {role: 'user', content: prompt}
+        const messages = state.history.slice(-10)
+        messages.push(role === 'vision' ? {...turn, image: attachment.data} : turn)
+        output = await llm.chat({messages, signal, onText: showText})
+        signal.throwIfAborted()
+        if (output) state.history.push(turn, {role: 'assistant', content: output})
+      }
+      if (output !== undefined) {
+        showText(output || (role === 'hear' ? '(no speech heard)' : '(no answer)'))
+        if (output) tools.append(copyButton(output), action('Read aloud', () => execute('speak', output, null, {read: true})))
+      }
+    }
+  } catch (e) {
+    const stopped = signal.aborted || e.name === 'AbortError'
+    reply.body.replaceChildren(el('div', {class: stopped ? 'muted' : 'error', text: stopped ? 'Stopped.' : e.message}))
   } finally {
+    tools.append(retry)
+    reply.msg.append(tools)
+    if (state.history !== history) await releaseMedia().catch(toastError)
     state.running = null
     busy(false)
     renderStatus()
+    reply.msg.scrollIntoView({block: 'nearest'})
   }
-}
-
-/** Load the model for a mode, saying how far along it is. */
-async function ensureLoaded(model, say) {
-  const key = keyOf(model)
-  // A model folder can ask for omni (webia.json "engine": "omni"); otherwise the Engine menu decides.
-  const next = model.engine === 'omni' || state.runner === 'omni' ? omni : wllama
-  if (next !== llm) {
-    await llm.unload()
-    llm = next
-  }
-  if (llm.loaded()?.key === key && state.loadedBackend === state.backend) return
-  const paths = model.files.map((f) => f.path).filter((p) => /\.gguf$/i.test(p))
-  say(`Reading ${model.name} from ${placeName(model.store)}`)
-  const blobs = await model.store.blobs(model, paths, (done, total) => say(`Reading ${model.name}: ${Math.round((done / Math.max(total, 1)) * 100)}%`))
-  say(`Starting ${model.name}`)
-  await releaseMedia()
-  await llm.load({key, blobs, names: paths, backend: state.backend})
-  state.loadedBackend = state.backend
-}
-
-async function ask(text) {
-  const model = currentModel('chat')
-  const image = state.attachment?.kind === 'image' ? state.attachment : null
-  const audio = state.attachment?.kind === 'audio' ? state.attachment : null
-  clearAttachment()
-  const mine = addMessage('user', 'You')
-  if (image) mine.body.before(el('img', {class: 'thumb', src: URL.createObjectURL(new Blob([image.data])), alt: image.name}))
-  mine.body.textContent = text || (image ? 'What is in this picture?' : '')
-  const turn = {role: 'user', content: text || (image ? 'What is in this picture?' : ''), ...(image && {image: image.data}), ...(audio && {audio: audio.data})}
-  state.history.push(turn)
-  const reply = addMessage('assistant', model.name)
-  reply.body.append(el('span', {class: 'working', text: 'Thinking'}))
-  await run(async (signal) => {
-    try {
-      await ensureLoaded(model, (t) => { reply.body.firstChild.textContent = t })
-      const answer = await llm.chat({
-        messages: state.history.slice(-12),
-        signal,
-        onText: (soFar) => renderText(reply.body, soFar),
-      })
-      state.history.push({role: 'assistant', content: answer})
-      if (!answer.trim()) reply.body.textContent = '(no answer)'
-    } catch (e) {
-      state.history.pop()
-      if (e?.name === 'AbortError' || signal.aborted) reply.body.append(el('div', {class: 'muted', text: 'Stopped.'}))
-      else reply.body.replaceChildren(el('div', {class: 'error', text: e.message}))
-    }
-  })
-}
-
-/** Speech to text: from an audio file or a recording. */
-async function hear(audioFile) {
-  const model = currentModel('hear')
-  if (!model) return openModels()
-  clearAttachment()
-  const mine = addMessage('user', 'You')
-  mine.body.append(el('audio', {controls: true, src: URL.createObjectURL(new Blob([audioFile.data]))}))
-  const reply = addMessage('assistant', model.name)
-  reply.body.append(el('span', {class: 'working', text: 'Listening'}))
-  await run(async (signal) => {
-    try {
-      const samples = await toSamples(audioFile.data, 16000)
-      await ensureLoaded(model, (t) => { reply.body.firstChild.textContent = t })
-      reply.body.firstChild.textContent = 'Writing it down'
-      const text = await llm.transcribe({samples, signal, onText: (soFar) => renderText(reply.body, soFar)})
-      renderText(reply.body, text || '(no speech heard)')
-      if (text) reply.msg.append(el('div', {class: 'tools'}, copyButton(text)))
-    } catch (e) {
-      reply.body.replaceChildren(el('div', {class: 'error', text: e.message}))
-    }
-  })
 }
 
 /** Decode any audio the browser can read to mono samples at a rate. */
@@ -596,169 +700,138 @@ async function toSamples(data, rate) {
 
 let recorder = null
 async function record() {
-  if (recorder) {
-    recorder.stop()
-    return
-  }
-  if (!currentModel('hear')) return openModels()
-  const stream = await navigator.mediaDevices.getUserMedia({audio: true})
-  const chunks = []
-  recorder = new MediaRecorder(stream)
-  recorder.ondataavailable = (e) => chunks.push(e.data)
-  recorder.onstop = async () => {
-    stream.getTracks().forEach((t) => t.stop())
-    recorder = null
-    $('#mic').classList.remove('send')
-    $('#mic').title = 'Record'
-    const blob = new Blob(chunks, {type: chunks[0]?.type || 'audio/webm'})
-    hear({kind: 'audio', name: 'recording', data: await blob.arrayBuffer()}).catch(toastError)
-  }
-  recorder.start()
-  $('#mic').classList.add('send')
-  $('#mic').title = 'Stop recording'
-  toast('Recording… press the microphone again to stop.', null)
-  setTimeout(hideToast, 2500)
-}
-
-/** Text to speech. */
-async function say(text) {
-  const model = currentModel('speak')
-  if (!model) return openModels()
-  const reference = state.attachment?.kind === 'audio' ? state.attachment : null
-  $('#q').value = ''
-  const mine = addMessage('user', 'You')
-  mine.body.textContent = text
-  const reply = addMessage('assistant', model.name)
-  reply.body.append(el('span', {class: 'working', text: 'Getting the voice ready'}))
-  await run(async (signal) => {
-    try {
-      await ensureLoaded(model, (t) => { reply.body.firstChild.textContent = t })
-      reply.body.firstChild.textContent = 'Speaking'
-      const voices = llm.voices()
-      const voice = state.voice && voices.includes(state.voice) ? state.voice : voices[0]
-      let ref
-      if (reference) ref = encodeWav(await toSamples(reference.data, 24000), 24000).buffer
-      const wav = await llm.speak({text, voice, reference: ref, signal})
-      const url = URL.createObjectURL(wav)
-      reply.body.replaceChildren(el('audio', {controls: true, autoplay: true, src: url}))
-      const tools = el('div', {class: 'tools'}, el('a', {href: url, download: 'webia-speech.wav', text: 'Save'}))
-      if (voices.length > 1) {
-        const sel = el('select', {'aria-label': 'Voice'}, ...voices.map((v) => el('option', {value: v, text: v, selected: v === voice})))
-        sel.addEventListener('change', () => { state.voice = sel.value })
-        tools.append(sel)
+  if (recorder) return recorder.state === 'recording' && recorder.stop()
+  if (!state.device.mic) throw new Error('Microphone unavailable. Attach an audio file instead.')
+  if (!currentModel('hear')) return renderStatus('hear')
+  const history = state.history
+  const mic = $('#mic')
+  mic.disabled = true
+  let stream
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: true})
+    if (history !== state.history || state.running) return
+    const chunks = []
+    recorder = new MediaRecorder(stream)
+    recorder.ondataavailable = e => chunks.push(e.data)
+    recorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop())
+      recorder = null
+      mic.classList.remove('send')
+      mic.title = 'Dictate'
+      mic.setAttribute('aria-label', mic.title)
+      mic.setAttribute('aria-pressed', 'false')
+      const file = new Blob(chunks, {type: chunks[0]?.type || 'audio/webm'})
+      try {
+        const data = await file.arrayBuffer()
+        if (history === state.history) await execute('hear', '', {data, file}, {dictate: true})
+      } catch (error) {
+        toastError(error)
       }
-      reply.msg.append(tools)
-    } catch (e) {
-      reply.body.replaceChildren(el('div', {class: 'error', text: e.message}))
     }
-    reply.msg.scrollIntoView({block: 'end', behavior: 'smooth'})
-  })
+    recorder.start()
+    mic.classList.add('send')
+    mic.title = 'Stop recording'
+    mic.setAttribute('aria-label', mic.title)
+    mic.setAttribute('aria-pressed', 'true')
+    $('#status-engine').textContent = ' · Recording… press the microphone again to stop'
+  } finally {
+    if (recorder?.state !== 'recording') {
+      stream?.getTracks().forEach(t => t.stop())
+      recorder = null
+    }
+    mic.disabled = false
+  }
 }
 
 /** Let picture and music models go before a llama.cpp model needs the memory. */
-async function releaseMedia() {
-  if (state.usedImage) await (await import('./engines/image.js')).release()
-  if (state.usedMusic) await releaseMusic()
-  state.usedImage = state.usedMusic = false
-}
+// Engines that keep their model in memory after an answer.
+const held = new Set()
 
-async function releaseMusic() {
-  const [musicgen, magenta] = await Promise.all([import('./engines/music.js'), import('./engines/magenta.js')])
-  musicgen.release()
-  magenta.release()
-}
-
-/** Image or music from a prompt. */
-async function make(mode, text) {
-  const model = currentModel(mode)
-  if (!model) {
-    const ready = READY.find((r) => r.kind === mode && r.default)
-    if (ready) return downloadReady(ready)
-    return openModels()
+async function releaseMedia(keep) {
+  for (const name of [...held]) {
+    if (name === keep) continue
+    held.delete(name)
+    await (await import(`./engines/${name}.js`)).release()
   }
-  $('#q').value = ''
-  // Magenta RealTime plays along with an attached track.
-  const track = mode === 'music' && model.engine === 'music-m' && state.attachment?.kind === 'audio' ? state.attachment : null
-  if (track) clearAttachment()
-  const mine = addMessage('user', 'You')
-  mine.body.textContent = track ? `${text || 'Play along'} (with ${track.name})` : text
-  const reply = addMessage('assistant', model.name)
-  reply.body.append(el('span', {class: 'working', text: 'Starting'}))
-  const say = (t) => { if (reply.body.firstChild) reply.body.firstChild.textContent = t }
-  await run(async (signal) => {
+}
+
+async function generate(model, role, prompt, onStatus, signal, track) {
+  await llm.unload()
+  const options = {model, prompt, backend: config(model, role).backend, device: state.device, signal, onStatus}
+  if (role === 'image') {
+    const {generateImage} = await import('./engines/image.js')
+    await releaseMedia('image')
+    held.add('image')
+    return generateImage(options)
+  }
+  if (model.engine === 'music-m') {
+    const {generateMagenta} = await import('./engines/magenta.js')
+    await releaseMedia('magenta')
+    signal.throwIfAborted()
+    held.add('magenta')
+    const {role: part, seconds, style, audio, roleCfg} = state.magenta
+    return generateMagenta({model, prompt, seconds, track: track?.data, role: part, guidance: {style, audio, role: roleCfg}, signal, onStatus})
+  }
+  if (track) throw new Error('Playing along with a track needs Magenta RealTime. Choose it in Models.')
+  await releaseMedia()
+  signal.throwIfAborted()
+  if (role === 'music') {
+    const {store, ...source} = model
+    source.store = store.kind
+    if (store.kind !== 'stick') source.files = model.files.map(f => ({path: f.path, file: store.file(model, f.path)}))
+    const worker = new Worker(new URL('./engines/music-worker.js', import.meta.url), {type: 'module'})
     try {
-      await llm.unload() // pictures, music and video need the memory
-      if (mode === 'image') {
-        const {generateImage} = await import('./engines/image.js')
-        state.usedImage = true
-        if (state.usedMusic) await releaseMusic()
-        const png = await generateImage({model, prompt: text, backend: state.backend, device: state.device, signal, onStatus: say})
-        const url = URL.createObjectURL(png)
-        reply.body.replaceChildren(el('img', {class: 'shot', src: url, alt: text, onload: () => reply.msg.scrollIntoView({block: 'end', behavior: 'smooth'})}))
-        reply.msg.append(el('div', {class: 'tools'}, el('a', {href: url, download: 'webia-image.png', text: 'Save'})))
-      } else if (mode === 'video') {
-        await releaseMedia()
-        const {generateVideo, toVideoFile} = await import('./engines/video.js')
-        const steps = Number(new URLSearchParams(location.search).get('videoSteps')) || 20 // fewer only for quick tests
-        const clip = await generateVideo({model, prompt: text, frames: state.videoFrames, steps, device: state.device, signal, onStatus: say})
-        say('Making the video file')
-        // A few frames last a fraction of a second at 24 fps, so each is held for 4 frame times.
-        const file = await toVideoFile(clip, {hold: 4})
-        const first = document.createElement('canvas')
-        first.width = clip.frames[0].width
-        first.height = clip.frames[0].height
-        first.getContext('2d').putImageData(clip.frames[0], 0, 0)
-        if (file) {
-          const url = URL.createObjectURL(file)
-          reply.body.replaceChildren(el('video', {controls: true, loop: true, autoplay: true, muted: true, playsinline: true, src: url, poster: first.toDataURL('image/jpeg', 0.8)}))
-          reply.msg.append(el('div', {class: 'tools'}, el('a', {href: url, download: `webia-video.${file.type.includes('mp4') ? 'mp4' : 'webm'}`, text: 'Save'}),
-            el('span', {class: 'muted', text: `${clip.frames.length} frames, shown at a quarter speed`})))
-        } else {
-          first.className = 'shot'
-          reply.body.replaceChildren(first)
+      return await new Promise((resolve, reject) => {
+        worker.onmessage = ({data}) => {
+          if (data.status) onStatus(data.status)
+          else if (data.audio) resolve(data.audio)
+          else reject(new Error(data.error))
         }
-      } else if (model.engine === 'music-m') {
-        const {generateMagenta} = await import('./engines/magenta.js')
-        state.usedMusic = true
-        if (state.usedImage) await (await import('./engines/image.js')).release()
-        const o = state.musicM
-        const wav = await generateMagenta({model, prompt: text, seconds: o.seconds, track: track?.data ?? null, role: o.role,
-          guidance: {style: o.style, audio: o.audio, role: o.roleCfg}, signal, onStatus: say})
-        const url = URL.createObjectURL(wav)
-        reply.body.replaceChildren(el('audio', {controls: true, src: url}))
-        reply.msg.append(el('div', {class: 'tools'}, el('a', {href: url, download: 'webia-music.wav', text: 'Save'}),
-          el('span', {class: 'muted', text: track ? 'with your track mixed in' : ''})))
-      } else {
-        const {generateMusic} = await import('./engines/music.js')
-        state.usedMusic = true
-        if (state.usedImage) await (await import('./engines/image.js')).release()
-        const wav = await generateMusic({model, prompt: text, seconds: 10, backend: state.backend, device: state.device, signal, onStatus: say})
-        const url = URL.createObjectURL(wav)
-        reply.body.replaceChildren(el('audio', {controls: true, src: url}))
-        reply.msg.append(el('div', {class: 'tools'}, el('a', {href: url, download: 'webia-music.wav', text: 'Save'})))
-      }
-    } catch (e) {
-      reply.body.replaceChildren(el('div', {class: 'error', text: e.message}))
+        worker.onerror = e => reject(new Error(e.message || 'Music generation stopped.'))
+        signal.addEventListener('abort', () => reject(signal.reason), {once: true})
+        worker.postMessage({model: source, prompt, backend: options.backend})
+      })
+    } finally {
+      worker.terminate()
     }
-    reply.msg.scrollIntoView({block: 'end', behavior: 'smooth'})
+  }
+  const {generateVideo, toVideoFile} = await import('./engines/video.js')
+  const steps = Number(new URLSearchParams(location.search).get('videoSteps')) || 20
+  const clip = await generateVideo({...options, frames: state.videoFrames, steps})
+  signal.throwIfAborted()
+  onStatus('Making the video file')
+  const file = await toVideoFile(clip, {hold: 4})
+  if (file) return file
+  const first = document.createElement('canvas')
+  first.width = clip.frames[0].width
+  first.height = clip.frames[0].height
+  first.getContext('2d').putImageData(clip.frames[0], 0, 0)
+  return new Promise(resolve => first.toBlob(resolve, 'image/png'))
+}
+
+function showMedia(file, role, prompt, reply, tools) {
+  const url = URL.createObjectURL(file)
+  const type = file.type.split('/')[0]
+  const ext = type === 'image' ? 'png' : type === 'audio' ? 'wav' : file.type.includes('mp4') ? 'mp4' : 'webm'
+  const name = `webia-${role}.${ext}`
+  if (type === 'image') {
+    reply.body.replaceChildren(el('img', {class: 'shot', src: url, alt: prompt, onload: () => reply.msg.scrollIntoView({block: 'nearest'})}))
+    if (role === 'video') reply.body.append('Video encoding unavailable. Showing the first frame.')
+    tools.append(action('Use in chat', () => attach(new File([file], name, {type: file.type}))))
+  } else {
+    reply.body.replaceChildren(el(type, {controls: true, src: url, playsinline: true, loop: type === 'video', autoplay: role === 'speak'}))
+  }
+  tools.append(el('a', {href: url, download: name, text: 'Download'}), copyButton(prompt, file))
+}
+
+function copyButton(text, file) {
+  const canCopy = file && window.ClipboardItem?.supports?.(file.type)
+  const button = action(file && !canCopy ? 'Copy prompt' : 'Copy', async () => {
+    if (canCopy) await navigator.clipboard.write([new ClipboardItem({[file.type]: file})])
+    else await navigator.clipboard.writeText(text)
+    button.textContent = 'Copied'
   })
-}
-
-function copyButton(text) {
-  return el('button', {class: 'link', type: 'button', text: 'Copy', onclick: (e) => {
-    navigator.clipboard?.writeText(text).then(() => { e.target.textContent = 'Copied' }).catch(() => {})
-  }})
-}
-
-/** GGUF files dropped on the page: used for this visit, from where they are. */
-async function useDroppedGguf(files) {
-  const store = new FolderStore({files: files.map((f) => Object.defineProperty(f, 'webkitRelativePath', {value: `dropped/${f.name}`}))})
-  state.stores.folder = store
-  await refreshModels()
-  const m = state.models.find((x) => x.store === store)
-  if (m) pickModel(m, 'chat')
-  toast(`Using ${files.map((f) => f.name).join(', ')} for this visit.`, null)
-  setTimeout(hideToast, 3000)
+  return button
 }
 
 /* ---------- search ---------- */
@@ -767,7 +840,7 @@ async function search(text) {
   const results = $('#results')
   results.hidden = false
   results.replaceChildren(el('p', {class: 'muted', text: 'Searching Hugging Face…'}))
-  const mode = ['chat', 'hear', 'speak'].includes(state.mode) ? state.mode : 'chat'
+  const mode = ['hear', 'speak'].includes(task()) ? task() : 'chat'
   const ready = READY.filter((r) => r.kind === mode)
   let found = []
   let error = null
@@ -792,20 +865,21 @@ async function search(text) {
       el('button', {class: 'button', type: 'button', text: 'Choose', disabled: m.gated, onclick: () => addFromLink({host: 'hf', repo: m.id}).catch(toastError)}),
     ))
   }
-  if (document.body.classList.contains('talking')) results.scrollIntoView({behavior: 'smooth'})
+  results.scrollIntoView({block: 'nearest'})
 }
 
 function readyRow(r) {
-  const have = state.models.find((m) => m.id === r.id && m.complete !== false)
+  const warning = config({...r, store: state.place}, r.kind).warning
+  const have = state.models.find((m) => m.id === r.id && m.complete)
   return el('div', {class: 'result'},
     el('div', {},
       el('div', {class: 'name'}, r.name, el('span', {class: 'kind', text: KIND_NAMES[r.kind]})),
       el('div', {class: 'does', text: r.does}),
-      el('div', {class: 'meta', text: `${formatSize(r.size)} · ${r.licence}${r.needsGpu && !state.device?.webgpu ? ' · needs WebGPU, which this browser lacks' : ''}`}),
+      el('div', {class: 'meta', text: `${formatSize(r.size)} · ${r.licence} · ${placeName(state.place)}${warning ? ' · ' + warning : ''}`}),
     ),
     have
-      ? el('button', {class: 'button', type: 'button', text: 'Use', onclick: () => { pickModel(have, r.kind); $('#models').close() }})
-      : el('button', {class: 'button primary', type: 'button', text: 'Download', onclick: () => downloadReady(r).catch(toastError)}),
+      ? el('button', {class: 'button', type: 'button', text: 'Use', disabled: !!config(have, r.kind).warning, onclick: () => { pickModel(have, r.kind); $('#models').close() }})
+      : el('button', {class: 'button primary', type: 'button', text: 'Download', disabled: !state.place || !!warning, onclick: () => downloadReady(r).catch(toastError)}),
   )
 }
 
@@ -906,9 +980,10 @@ async function addModel(model) {
     })
     await refreshModels()
     const added = state.models.find((m) => m.store === store && m.id === model.id)
-    if (added) pickModel(added, model.kind)
+    if (!added?.complete) throw new Error('Could not reopen the model. Check the drive and try again.')
+    pickModel(added, model.kind)
     toast(`${model.name} is ready.`, 1)
-    setTimeout(hideToast, 2500)
+    state.timer = setTimeout(hideToast, 2500)
     if ($('#models').open) renderModels()
   } catch (e) {
     hideToast()
@@ -923,6 +998,8 @@ async function addModel(model) {
 function openModels() {
   renderModels()
   if (!$('#models').open) $('#models').showModal()
+  $('#notifications').append($('#toast'))
+  refreshModels()
 }
 
 function renderModels() {
@@ -932,32 +1009,34 @@ function renderModels() {
     if (!store) continue
     const sub = {stick: 'Webia is running from the stick', folder: store.writable ? 'Picked folder' : 'Read only in this browser', browser: 'Private storage of this browser'}[kind]
     places.append(el('button', {class: 'place', type: 'button', 'aria-pressed': String(state.place === store), disabled: !store.writable && kind !== 'folder',
-      onclick: () => { if (store.writable) { choosePlace(kind); renderModels() } }}, placeName(store), el('small', {text: sub})))
+      onclick: () => { if (store.writable) { choosePlace(kind); renderStatus(); renderModels() } }}, placeName(store), el('small', {text: sub})))
   }
   const hint = $('#place-hint')
   hint.textContent = state.stores.stick
-    ? 'Downloads go straight onto the USB stick.'
+    ? `Downloads go to ${placeName(state.place)}.`
     : state.device?.folderWrite
       ? 'Pick the models folder on your USB stick to read and save models there.'
       : `${state.device?.browser ?? 'This browser'} can read models from a picked folder, but saves downloads in its own storage. Start Webia from the stick to save onto it.`
   $('#pick-folder').textContent = state.savedHandle && !state.stores.folder ? 'Reconnect my USB stick' : 'Use my USB stick…'
-  $('#pick-folder').hidden = Boolean(state.stores.stick)
-  $('#pick-folder').nextElementSibling.hidden = Boolean(state.stores.stick)
+  $('#pick-folder').parentElement.hidden = Boolean(state.stores.stick)
 
   const mine = $('#mine')
   mine.replaceChildren()
-  if (!state.models.length) mine.append(el('p', {class: 'empty', text: 'None yet. Download one below, or paste a model link in the box.'}))
+  if (!state.models.length) mine.append(el('p', {class: 'empty', text: 'Open a GGUF above or download a model below.'}))
   for (const m of state.models) {
     const size = m.files.reduce((a, f) => a + (f.size ?? 0), 0)
-    const inUse = Object.values(state.picked).includes(keyOf(m))
+    const role = tasks(m).includes(task()) ? task() : m.kind ?? 'chat'
+    const inUse = currentModel(role) === m
+    const warning = config(m, role).warning
     mine.append(el('div', {class: 'result'},
       el('div', {},
-        el('div', {class: 'name'}, m.name, el('span', {class: 'kind', text: KIND_NAMES[m.kind ?? 'chat'] ?? m.kind})),
-        el('div', {class: 'meta', text: [formatSize(size), placeName(m.store), m.licence, m.complete === false && 'incomplete: download again'].filter(Boolean).join(' · ')}),
+        el('div', {class: 'name'}, m.name, el('span', {class: 'kind', text: tasks(m).map(t => KIND_NAMES[t] ?? t).join(' · ')})),
+        el('div', {class: 'meta', text: [formatSize(size), placeName(m.store), m.licence, warning || 'Compatible'].filter(Boolean).join(' · ')}),
       ),
       el('div', {class: 'row'},
-        el('button', {class: inUse ? 'button' : 'button primary', type: 'button', text: inUse ? 'In use' : 'Use', disabled: m.complete === false,
-          onclick: () => { pickModel(m, m.kind ?? 'chat'); $('#models').close() }}),
+        el('button', {class: inUse ? 'button' : 'button primary', type: 'button', text: inUse ? 'In use' : 'Use', disabled: !!warning,
+          onclick: () => { pickModel(m, role); $('#models').close() }}),
+        m.store === laptop && el('button', {class: 'button', text: 'Save to drive', onclick: () => saveModel(m).catch(toastError)}),
         (m.store.writable || m.store.kind === 'stick') && el('button', {class: 'link', type: 'button', text: 'Delete', onclick: () => removeModel(m).catch(toastError)}),
       ),
     ))
@@ -969,6 +1048,7 @@ function renderModels() {
 }
 
 async function removeModel(m) {
+  if (state.running || state.download) throw new Error('Finish the current task before deleting a model.')
   const sure = await confirmInline(`Delete ${m.name} from ${placeName(m.store)}?`)
   if (!sure) return
   if (llm.loaded()?.key === keyOf(m)) await llm.unload()
@@ -989,26 +1069,41 @@ function confirmInline(question) {
 
 function renderDevice() {
   const d = state.device
-  if (!d) return
+  const model = currentModel()
+  const c = model && config(model)
   const rows = [
-    ['Browser', d.browser],
-    ['WebGPU', d.webgpu ? `yes (${d.gpu.name})` : 'no: models run on the CPU'],
-    ['Threads', d.threads ? `on (${d.cores} cores)` : 'off: one CPU thread'],
-    ['llama.cpp build', modernWasm(d) ? 'modern (64-bit, large models)' : 'compatible (32-bit, models up to about 2 GB)'],
-    ['Running from', state.stores.stick ? `USB stick (webia-serve ${state.stores.stick.info.version})` : location.host || 'this computer'],
+    ['Model', model?.name ?? 'None selected'],
+    ['Acceleration', model ? summary(model) : d.webgpu ? 'WebGPU available' : 'CPU'],
+    ['Storage', placeName(state.place)],
+    ['Browser', `${d.browser} · ${d.cores} cores${c ? ' · ' + c.threads + ' CPU threads' : ''}${d.memory ? ' · ~' + d.memory + ' GB RAM' : ''}`],
   ]
-  if (state.stores.stick?.info.free) rows.push(['Free on the stick', formatSize(state.stores.stick.info.free)])
+  if (state.stores.stick?.info.free) rows.push(['Drive at launch', formatSize(state.stores.stick.info.free) + ' free'])
+  const warnings = [...(state.warnings ?? [])]
+  if (!modernWasm(d)) warnings.push('GGUF limit around 2 GB in this browser.')
+  if (!d.mic) warnings.push('Microphone unavailable.')
+  if (!state.place) warnings.push('No writable storage. Choose a folder.')
+  if (state.savedHandle && !state.stores.folder) warnings.push('Reconnect your folder to use its models.')
+  if (state.runner === 'native' && c && c.backend !== 'native') warnings.push('Using the browser for this task or source.')
+  for (const m of state.models) {
+    const reason = config(m, m.kind).warning
+    if (reason) warnings.push(m.name + ' · ' + reason + (m.complete && m.kind === 'chat' && m.engine !== 'omni' && m.store.kind === 'stick' && !$('#runner option[value=native]').disabled ? '. Try Native in Advanced settings.' : ''))
+  }
+  if (warnings.length) rows.push(['Check', warnings.join(' ')])
   $('#device').replaceChildren(...rows.flatMap(([k, v]) => [el('dt', {text: k}), el('dd', {text: v})]))
 }
 
 /* ---------- toast ---------- */
 
 function toast(text, fraction) {
+  clearTimeout(state.timer)
   $('#toast').hidden = false
   $('#toast-text').textContent = text
   const bar = $('#toast-bar')
   bar.hidden = fraction === null
-  if (fraction === null) return
+  if (fraction === null) {
+    $('#toast-cancel').hidden = !state.download
+    return
+  }
   if (Number.isFinite(fraction)) bar.value = fraction
   else bar.removeAttribute('value')
   $('#toast-cancel').hidden = !state.download || fraction >= 1
@@ -1021,8 +1116,7 @@ function hideToast() {
 function toastError(e) {
   console.error(e)
   toast(e?.message ?? String(e), null)
-  $('#toast-cancel').hidden = true
-  setTimeout(hideToast, 6000)
+  state.timer = setTimeout(hideToast, 6000)
 }
 
 start().catch(toastError)

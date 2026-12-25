@@ -31,24 +31,23 @@ export const loaded = () => (current ? {key: current.key, info: current.info, ba
  *
  * @param {{key: string, blobs: Blob[], backend: 'auto'|'webgpu'|'cpu', context?: number}} options
  */
-export async function load({key, blobs, backend = 'auto', context = 4096}) {
+export async function load({key, blobs, backend = 'auto', context = 4096, threads = 1}) {
   if (current?.key === key && current.backendChoice === backend) return current.info
   await unload()
   const wllama = await newWllama()
-  const cores = navigator.hardwareConcurrency ?? 4
   // Firefox runs llama.cpp about ten times faster on its CPU than on its WebGPU.
   const cpu = backend === 'cpu' || (backend === 'auto' && isFirefox())
   try {
     await wllama.loadModel(blobs, {
       n_ctx: context,
-      n_threads: Math.max(1, Math.min(8, cores - 1)),
+      n_threads: threads,
       ...(cpu && {n_gpu_layers: 0}),
     })
   } catch (error) {
     await wllama.exit().catch(() => {})
     const msg = String(error?.message ?? error)
     if (/NotReadableError/.test(msg) || error?.name === 'NotReadableError') {
-      throw new Error('The model files could not be read. If the stick was unplugged, plug it back in and pick the folder again.', {cause: error})
+      throw new Error('The model files could not be read. Check the drive, reopen the files or try a smaller model in a regular browser window.', {cause: error})
     }
     if (/memory|allocate|out of bounds|RangeError/i.test(msg)) {
       throw new Error('This model is too big for this browser. Try a smaller one, or another browser.', {cause: error})

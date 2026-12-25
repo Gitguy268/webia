@@ -40,7 +40,7 @@
 
 <main class="guide">
   <h1>Put Webia on a USB stick</h1>
-  <p>Webia runs AI models inside your browser. A USB stick keeps Webia and your models together, so you can plug it into any Mac, Windows or Linux computer, double-click one file and carry on. Nothing gets installed on the computer, and nothing you type leaves it.</p>
+  <p>Webia runs AI models inside your browser. A USB stick keeps Webia and your models together, so you can plug it into any Mac, Windows or Linux computer, double-click one file and carry on. Nothing gets installed on the computer, and chat stays local.</p>
 
   <div class="kit" id="kit">
     <span>Webia is running from a USB stick right now. You can copy it to another stick:</span>
@@ -96,7 +96,7 @@
     </li>
     <li>
       <h3>Get a model</h3>
-      <p>Click <em>Models</em> at the top and download one. They are saved straight onto the stick. A good first pick is <strong>Qwen3.5 0.8B</strong> (679 MB): it chats and can look at pictures. You can also paste a model link from Hugging Face, ModelScope, GitHub or GitLab into the box.</p>
+      <p>Click <em>Models</em> at the top and download one. They are saved straight onto the stick. A good first pick is <strong>Qwen3.5 0.8B</strong> (679 MB): it chats and can look at pictures. You can also paste a model link from Hugging Face, ModelScope, GitHub or GitLab under <em>Models → Add from a link</em>. Use <em>Open GGUF from computer</em> to run local files for this session. Choose <em>Save to drive</em> to keep a copy on the stick.</p>
     </li>
     <li>
       <h3>Use it anywhere</h3>
@@ -122,7 +122,7 @@
       <tr><td>Older browsers</td><td>Processor, with models up to about 2 GB</td></tr>
     </tbody>
   </table>
-  <p>Making pictures needs WebGPU. Chat, speech and voice also work on the processor, just slower. You can choose in the menu at the top right of Webia (Auto, WebGPU or CPU).</p>
+  <p>Making pictures needs WebGPU. Chat, speech and voice also work on the processor, just slower. You can choose under <em>Models → Advanced settings</em> (Auto, WebGPU or CPU).</p>
 
   <h2 id="licence">Licence</h2>
   <p>Webia is free and open source under the MIT licence, © Lucas Van De Weerd. It uses <a href="https://github.com/ngxson/wllama">wllama</a> and <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a> (MIT), <a href="https://github.com/microsoft/onnxruntime">ONNX Runtime Web</a> (MIT) and <a href="https://github.com/huggingface/transformers.js">transformers.js</a> (Apache-2.0). Each model has its own licence, shown next to it in Webia; some (SD-Turbo, MusicGen) are for non-commercial use only.</p>

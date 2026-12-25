@@ -4,6 +4,8 @@
 # Downloaded models
 /models/*
 !/models/README.txt
+# Native engines webia-serve downloads (Engine › Native)
+/engines/
 node_modules/
 tests/e2e/out/
 ._*

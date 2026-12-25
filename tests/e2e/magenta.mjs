@@ -15,8 +15,12 @@ try {
   let t0 = Date.now()
   await ready(page, 'Magenta RealTime 3 (q4)', 3600000)
   console.log(`model ready after ${((Date.now() - t0) / 1000).toFixed(0)} s`)
-  await page.click('.modes button[data-mode=music]')
-  await page.selectOption('select[aria-label="Music length"]', '10')
+  await page.evaluate(() => { document.querySelector('#advanced').open = true })
+  await page.click('#open-models')
+  await page.selectOption('#magenta-seconds', '10')
+  await page.selectOption('#magenta-part', 'bass')
+  await page.keyboard.press('Escape')
+  await page.selectOption('#tool', 'music')
 
   const save = async (name) => {
     const src = await page.locator('.msg.assistant audio').last().getAttribute('src')
@@ -34,7 +38,7 @@ try {
   await save('magenta-text.wav')
 
   if (process.env.TRACK) {
-    await page.selectOption('select[aria-label="Part to play"]', 'bass')
+    await page.selectOption('#tool', 'music')
     await page.setInputFiles('#attach-file', process.env.TRACK)
     t0 = Date.now()
     await page.click('#send')

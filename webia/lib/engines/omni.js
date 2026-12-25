@@ -63,7 +63,7 @@ export const loaded = () => (current ? {key: current.key, info: current.info, ba
  *
  * @param {{key: string, blobs: Blob[], names?: string[], backend: 'auto'|'webgpu'|'cpu', context?: number}} options
  */
-export async function load({key, blobs, names = [], backend = 'auto', context = 4096}) {
+export async function load({key, blobs, names = [], backend = 'auto', context = 4096, threads = 1}) {
   if (current?.key === key && current.backendChoice === backend) return current.info
   current = null
   await start(backend)
@@ -71,7 +71,7 @@ export async function load({key, blobs, names = [], backend = 'auto', context = 
   const files = blobs.map((b, i) => (b instanceof File ? b : new File([b], (names[i] ?? `model-${i}.gguf`).split('/').pop())))
   let r
   try {
-    r = await ask({type: 'load', files, options: {ctx: context}})
+    r = await ask({type: 'load', files, options: {ctx: context, threads}})
   } catch (error) {
     if (/memory|allocate|out of bounds|RangeError/i.test(error.message)) {
       throw new Error('This model is too big for this browser. Try a smaller one, or another browser.', {cause: error})
@@ -126,7 +126,7 @@ const textOf = (r) => (r.outputs ?? []).filter((o) => o.text !== undefined).map(
 export async function chat({messages, onText, signal, temperature = 0.7, maxTokens = 1024}) {
   need()
   const last = messages.at(-1)
-  if (messages.some((m) => m.audio)) throw new Error('omni.cpp in the tab takes no audio in chat. Use the Hear mode, or llama.cpp under Engine.')
+  if (messages.some((m) => m.audio)) throw new Error('omni.cpp in the tab takes no audio in chat. Use Transcribe or select llama.cpp in Advanced settings.')
   let text = ''
   const onToken = (t) => onText((text += t))
   let r
