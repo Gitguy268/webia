@@ -15,7 +15,7 @@ console.log('status:', await page.textContent('#status'))
 console.log('isolated:', await page.evaluate(() => crossOriginIsolated))
 const step = process.env.STEP ?? 'home'
 if (step !== 'home') {
-  await page.click('.modes button[data-mode=chat]')
+  await page.selectOption('#tool', 'chat')
   const get = page.locator('#status-model button', {hasText: 'Get SmolLM2'})
   if (await get.count()) {
     // default is Qwen; use the models panel to download SmolLM2 instead

@@ -22,7 +22,7 @@ try {
     if (await page.locator('#models[open]').count()) await page.keyboard.press('Escape')
   }
   console.log('status:', (await page.textContent('#status')).replace(/\s+/g, ' ').trim())
-  await page.click('.modes button[data-mode=chat]')
+  await page.selectOption('#tool', 'chat')
   await page.fill('#q', 'Name a colour.')
   await page.keyboard.press('Enter')
   const a = await answer(page, 300000)

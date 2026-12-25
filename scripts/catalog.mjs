@@ -3,6 +3,10 @@
 // Run with `node scripts/catalog.mjs` when the list below changes.
 import {writeFile} from 'node:fs/promises'
 
+// Magenta RealTime 3 (Music-M.rs): the codec and the text part of MusicCoCa, shared by both sizes.
+const MUSIC_M_SHARED = ['spectrostream/codec.safetensors', 'musiccoca/spm.model', 'musiccoca/text_encoder.tflite',
+  'musiccoca/pretrained_vector_quantizer.tflite', 'musiccoca/mapper.tflite']
+
 const LIST = [
   {id: 'smollm2-135m', kind: 'chat', name: 'SmolLM2 135M', engine: 'gguf', repo: 'bartowski/SmolLM2-135M-Instruct-GGUF',
     files: ['SmolLM2-135M-Instruct-Q4_K_M.gguf'], licence: 'Apache-2.0',
@@ -32,6 +36,14 @@ const LIST = [
       'onnx/text_encoder_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx', 'onnx/encodec_decode.onnx'],
     licence: 'CC-BY-NC-4.0 (non-commercial only)', default: true,
     does: 'Makes a short piece of instrumental music from a description.'},
+  {id: 'music-m-q4', kind: 'music', name: 'Magenta RealTime 3 (q4)', engine: 'music-m', quant: 'q4', repo: 'Lucasgitguy-co/Music-M.rs',
+    files: ['q4/config.json', 'q4/model-00001-of-00003.safetensors', 'q4/model-00002-of-00003.safetensors', 'q4/model-00003-of-00003.safetensors', ...MUSIC_M_SHARED],
+    licence: "CC-BY-4.0 and Google's terms of use", needsGpu: true,
+    does: "Google's live music model. Describe music, or add a track and pick a part, and it plays along. Needs WebGPU."},
+  {id: 'music-m-q8', kind: 'music', name: 'Magenta RealTime 3 (q8)', engine: 'music-m', quant: 'q8', repo: 'Lucasgitguy-co/Music-M.rs',
+    files: ['q8/config.json', ...[1, 2, 3, 4, 5, 6].map((i) => `q8/model-0000${i}-of-00006.safetensors`), ...MUSIC_M_SHARED],
+    licence: "CC-BY-4.0 and Google's terms of use", needsGpu: true,
+    does: 'The same, a bit closer to the original and slower. For a stick with room to spare.'},
 ]
 
 // Video: Wan2.2 TI2V 5B for the Karume WebGPU runtime. Its karume.json lists every part with size

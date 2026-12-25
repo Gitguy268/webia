@@ -103,7 +103,7 @@ function inputType(sess, name) {
 export async function generateImage({model, prompt, backend, device, signal, onStatus = () => {}}) {
   const useGpu = backend !== 'cpu' && device.webgpu
   if (!useGpu && backend !== 'cpu') {
-    throw new Error('Making pictures needs WebGPU, which this browser does not have. Try Chrome, Edge or Safari 26, or pick CPU in the top bar to try anyway (very slow).')
+    throw new Error('Making pictures needs WebGPU, which this browser does not have. Try Chrome, Edge or Safari 26, or pick CPU in Advanced settings to try anyway (very slow).')
   }
   const provider = useGpu ? 'webgpu' : 'wasm'
   await runtime()
@@ -111,21 +111,28 @@ export async function generateImage({model, prompt, backend, device, signal, onS
   if (held?.key !== key) {
     await release()
     const read = async (path, label) => {
+      signal?.throwIfAborted()
       onStatus(`Loading ${label}`)
-      const r = await model.store.response(model, path)
+      const r = await model.store.response(model, path, signal)
       return r.arrayBuffer()
     }
     const vocab = JSON.parse(new TextDecoder().decode(await read('tokenizer/vocab.json', 'the word list')))
     const merges = new TextDecoder().decode(await read('tokenizer/merges.txt', 'the word list'))
     const tokenizer = new ClipTokenizer(vocab, merges)
-    const text = await session(await read('text_encoder/model.onnx', 'the text encoder (1 of 3)'), provider, {batch_size: 1})
-    signal?.throwIfAborted()
-    const unet = await session(await read('unet/model.onnx', 'the image model (2 of 3)'), provider,
-      {batch_size: 1, num_channels: 4, height: 64, width: 64, sequence_length: 77})
-    signal?.throwIfAborted()
-    const vae = await session(await read('vae_decoder/model.onnx', 'the decoder (3 of 3)'), provider,
-      {batch_size: 1, num_channels_latent: 4, height_latent: 64, width_latent: 64})
-    held = {key, tokenizer, text, unet, vae}
+    held = {tokenizer}
+    try {
+      held.text = await session(await read('text_encoder/model.onnx', 'the text encoder (1 of 3)'), provider, {batch_size: 1})
+      signal?.throwIfAborted()
+      held.unet = await session(await read('unet/model.onnx', 'the image model (2 of 3)'), provider,
+        {batch_size: 1, num_channels: 4, height: 64, width: 64, sequence_length: 77})
+      signal?.throwIfAborted()
+      held.vae = await session(await read('vae_decoder/model.onnx', 'the decoder (3 of 3)'), provider,
+        {batch_size: 1, num_channels_latent: 4, height_latent: 64, width_latent: 64})
+      held.key = key
+    } catch (e) {
+      await release()
+      throw e
+    }
   }
   signal?.throwIfAborted()
   const {tokenizer, text, unet, vae} = held

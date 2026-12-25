@@ -27,21 +27,7 @@
   <nav class="top-links">
     <button type="button" class="link" id="open-models">Models</button>
     <a class="link" href="setup.html">USB setup</a>
-    <label class="backend" title="Where the model runs">
-      <span class="sr">Run on</span>
-      <select id="backend">
-        <option value="auto">Auto</option>
-        <option value="webgpu">WebGPU</option>
-        <option value="cpu">CPU</option>
-      </select>
-    </label>
-    <label class="backend" title="What runs GGUF models">
-      <span class="sr">Engine</span>
-      <select id="runner">
-        <option value="wllama">llama.cpp</option>
-        <option value="omni">omni.cpp</option>
-      </select>
-    </label>
+    <button type="button" class="button" id="new-chat">＋ New Chat</button>
   </nav>
 </header>
 
@@ -52,43 +38,42 @@
 
   <div class="dock">
     <form id="box" class="box" autocomplete="off">
-      <button type="button" class="icon" id="attach" title="Add a picture" aria-label="Add a file">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>
-      </button>
-      <textarea id="q" rows="1" aria-label="Ask or search" placeholder="Ask anything, search models, or paste a model link" enterkeyhint="send"></textarea>
-      <button type="button" class="icon" id="mic" title="Record" aria-label="Record from the microphone" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-      </button>
-      <button type="button" class="icon" id="search" title="Search Hugging Face for models" aria-label="Search models">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
-      </button>
-      <button type="submit" class="icon send" id="send" title="Send" aria-label="Send">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </button>
-      <input type="file" id="attach-file" hidden>
+      <textarea id="q" rows="1" aria-label="Message" placeholder="Message Webia" enterkeyhint="send"></textarea>
+      <div class="actions">
+        <button type="button" class="icon" id="attach" title="Add a picture or audio" aria-label="Add a picture or audio">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>
+        </button>
+        <label class="tool">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>
+          <select id="tool" aria-label="Tools">
+            <option value="chat">Tools</option>
+            <option value="hear">Transcribe</option>
+            <option value="speak">Speak</option>
+            <option value="image">Create image</option>
+            <option value="music">Make music</option>
+            <option value="video">Make video</option>
+          </select>
+        </label>
+        <button type="button" class="icon" id="mic" title="Dictate" aria-label="Dictate" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <button type="submit" class="icon send" id="send" title="Send" aria-label="Send">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+      <input type="file" id="attach-file" accept="image/*,audio/*" hidden>
     </form>
     <div id="attachment" class="attachment" hidden></div>
 
-    <nav class="modes" aria-label="What to do">
-      <button type="button" data-mode="chat" aria-pressed="true">Chat</button>
-      <button type="button" data-mode="hear" aria-pressed="false">Hear</button>
-      <button type="button" data-mode="speak" aria-pressed="false">Speak</button>
-      <button type="button" data-mode="image" aria-pressed="false">Image</button>
-      <button type="button" data-mode="music" aria-pressed="false">Music</button>
-      <button type="button" data-mode="video" aria-pressed="false">Video</button>
-    </nav>
-
-    <p class="status" id="status">
+    <p class="status" id="status" role="status">
       <span id="status-model"></span>
       <span id="status-engine" class="muted"></span>
     </p>
   </div>
-
-  <section id="results" class="results" hidden></section>
 </main>
 
 <footer class="foot">
-  <span>Runs on your computer. What you type never leaves it.</span>
+  <span>Chats and files stay on your computer.</span>
   <a href="setup.html">Put Webia on a USB stick</a>
   <a href="setup.html#licence">Free and open source (MIT)</a>
 </footer>
@@ -101,7 +86,54 @@
     </button>
   </form>
   <div class="sheet-body">
+    <div id="notifications"></div>
     <section>
+      <div class="row">
+        <button id="open-gguf" class="button primary">Open GGUF from computer</button>
+        <input type="file" accept=".gguf" multiple hidden id="gguf-files">
+        <span class="hint">Or drop files here. Include all parts and any mmproj.</span>
+      </div>
+      <h3>This device</h3>
+      <dl id="device" class="device"></dl>
+      <details id="advanced">
+        <summary>Advanced settings</summary>
+        <div class="settings">
+          <label class="backend" title="Where the model runs">
+            Acceleration
+            <select id="backend">
+              <option value="auto">Auto</option>
+              <option value="webgpu">WebGPU</option>
+              <option value="cpu">CPU</option>
+            </select>
+          </label>
+          <label class="backend" title="What runs GGUF models">
+            GGUF engine
+            <select id="runner">
+              <option value="auto">Auto</option>
+              <option value="wllama">llama.cpp</option>
+              <option value="omni">omni.cpp</option>
+              <option value="native">Native (stick)</option>
+            </select>
+          </label>
+          <label class="backend" id="native-pick" title="Which native engine runs Chat" hidden>
+            Native engine
+            <select id="native">
+              <option value="mistralrs">mistral.rs</option>
+              <option value="colibri">colibri</option>
+              <option value="strata">Strata</option>
+            </select>
+          </label>
+          <label class="backend">Voice <select id="voice"><option value="">Model default</option></select></label>
+          <label class="backend" title="For LvW-Clone">Clean voice samples first <input type="checkbox" id="clean-sample"></label>
+          <label class="backend">Video length <select id="length"></select></label>
+          <label class="backend">Music part <select id="magenta-part"><option value="">Any</option><option value="bass">bass</option><option value="drums">drums</option><option value="other">other</option><option value="bass+drums">bass+drums</option><option value="bass+other">bass+other</option><option value="drums+other">drums+other</option><option value="bass+drums+other">bass+drums+other</option></select></label>
+          <label class="backend">Music length <select id="magenta-seconds"><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="60">60 s</option></select></label>
+          <label class="backend">Follow the description <input type="range" id="magenta-style" min="0" max="4" step="0.1"></label>
+          <label class="backend">Follow the track <input type="range" id="magenta-audio" min="0" max="4" step="0.1"></label>
+          <label class="backend">Follow the part <input type="range" id="magenta-role" min="0" max="8" step="0.1"></label>
+        </div>
+        <p class="hint">Voice choices appear after the speech model loads. Native chat uses drive models. Strata uses its own models. The music settings are for Magenta RealTime.</p>
+      </details>
       <h3>Where models are kept</h3>
       <div id="places" class="places"></div>
       <p class="hint" id="place-hint"></p>
@@ -119,15 +151,17 @@
       <div id="ready" class="list"></div>
     </section>
     <section>
+      <h3>Find more models</h3>
+      <form id="search-form" class="row">
+        <input id="query" type="text" aria-label="Search terms" placeholder="Model name">
+        <button id="search" class="button">Search Hugging Face</button>
+      </form>
+      <section id="results" class="results" hidden></section>
       <h3>Add from a link</h3>
       <form id="link-form" class="row">
-        <input id="link" type="url" inputmode="url" placeholder="huggingface.co/…, modelscope.cn/…, github.com/…, gitlab.com/…" aria-label="Model link">
+        <input id="link" type="text" inputmode="url" placeholder="huggingface.co/…, modelscope.cn/…, github.com/…, gitlab.com/…" aria-label="Model link">
         <button class="button">Look up</button>
       </form>
-    </section>
-    <section>
-      <h3>This device</h3>
-      <dl id="device" class="device"></dl>
     </section>
   </div>
 </dialog>

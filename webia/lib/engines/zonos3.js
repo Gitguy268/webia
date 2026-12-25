@@ -82,7 +82,7 @@ export async function speak({model, store, text, reference, voice, cleanFirst = 
     cleaned = cleanFirst ? await clean(model, store, sample, signal, onStatus) : null
     body.speaker_audio_base64 = base64(cleaned ? await cleaned.arrayBuffer() : encodeWav(sample, 16000).buffer)
   } else {
-    body.speaker_embedding_id = voice ?? voiceList[0]?.id
+    body.speaker_embedding_id = (voiceList.find((v) => v.id === voice) ?? voiceList[0])?.id
   }
   onStatus('Speaking')
   const r = await zonos.localFetch('/v2/generate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), signal})

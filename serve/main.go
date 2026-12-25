@@ -14,9 +14,11 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"syscall"
 	"time"
 )
 
@@ -66,6 +68,14 @@ func main() {
 			openBrowser(url)
 		}()
 	}
+	// A native engine started from the page stops with Webia (Ctrl+C or closing the window).
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	go func() {
+		<-stop
+		srv.StopEngine()
+		os.Exit(0)
+	}()
 	hs := &http.Server{Handler: srv, ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(hs.Serve(ln))
 }

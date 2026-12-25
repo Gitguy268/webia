@@ -1,9 +1,9 @@
 # Webia
 
-> Run AI models in the browser, from a USB stick: chat with pictures, speech to text, text to speech, images, music and experimental video. No account; what you type stays on your computer. MIT licensed.
+> Run AI models in the browser, from a USB stick: chat with pictures, speech to text, text to speech, images, music and experimental video. No account; chat stays on your computer. MIT licensed.
 
-- [Webia](index.html): one box to chat, search Hugging Face, or paste a model link (Hugging Face, ModelScope, GitHub, GitLab; GGUF files)
+- [Webia](index.html): one conversation with dictation and media tools. Open GGUF files directly or save them to a drive. Models has explicit search and link lookup (Hugging Face, ModelScope, GitHub, GitLab; GGUF files)
 - [USB setup](setup.html): format a stick, copy Webia, double-click the start file
 - [Source](https://github.com/Gitguy268/webia): README, licences and the small USB file server
 
-Models run with llama.cpp (wllama), ONNX Runtime Web and Karume, on WebGPU or the CPU. Models are downloaded by the user and keep their own licences; SD-Turbo and MusicGen are non-commercial.
+Models run with llama.cpp (wllama), ONNX Runtime Web, Karume and Music-M.rs (Magenta RealTime 3, which can also play along with a track you add), on WebGPU or the CPU. Models are downloaded by the user and keep their own licences; SD-Turbo and MusicGen are non-commercial.

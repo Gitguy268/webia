@@ -44,6 +44,7 @@ export function modelsFromFiles(entries, readManifest) {
     }
     const out = []
     for (const [folder, files] of byFolder) {
+      if (files.some(f => f.path === 'import.part')) continue
       const manifestFile = files.find((f) => f.path === 'webia.json')
       const rest = files.filter((f) => f.path !== 'webia.json' && !f.path.endsWith('.part') && !f.path.endsWith('.crswap'))
       let manifest = null
@@ -67,7 +68,7 @@ export function modelsFromFiles(entries, readManifest) {
         const main = gguf.filter((f) => f !== projector)
         if (!main.length) continue
         out.push({id: folder, base: folder, name: folder, kind: 'chat', engine: 'gguf', complete: true,
-          files: [...main, ...(projector ? [projector] : [])], guessed: true})
+          vision: Boolean(projector), files: [...main, ...(projector ? [projector] : [])], guessed: true})
       }
     }
     for (const f of loose) {
@@ -135,19 +136,19 @@ export class StickStore {
     return `/models/${joinPath(model, path).split('/').map(encodeURIComponent).join('/')}`
   }
 
-  async response(model, path) {
-    const r = await fetch(this.url(model, path), {cache: 'no-store'})
+  async response(model, path, signal) {
+    const r = await fetch(this.url(model, path), {signal, cache: 'no-store'})
     if (!r.ok) throw new Error(`Could not read ${path} from the stick.`)
     return r
   }
 
   /** The files of a GGUF model as Blobs, read over localhost. */
-  async blobs(model, paths, onProgress = () => {}) {
+  async blobs(model, paths, onProgress = () => {}, signal) {
     const total = paths.reduce((a, p) => a + (model.files.find((f) => f.path === p)?.size ?? 0), 0)
     let before = 0
     const out = []
     for (const p of paths) {
-      const r = await this.response(model, p)
+      const r = await this.response(model, p, signal)
       const chunks = []
       const reader = r.body.getReader()
       for (;;) {
@@ -171,7 +172,9 @@ export class StickStore {
     const body = await r.json()
     if (!r.ok) throw new Error(body.error ?? `The stick answered ${r.status}.`)
     const job = body.job
-    signal?.addEventListener('abort', () => fetch(`/api/jobs/${job}`, {method: 'DELETE'}).catch(() => {}))
+    const cancel = () => fetch(`/api/jobs/${job}`, {method: 'DELETE'}).catch(() => {})
+    if (signal?.aborted) cancel()
+    else signal?.addEventListener('abort', cancel, {once: true})
     for (;;) {
       await new Promise((res) => setTimeout(res, 500))
       const jobs = await (await fetch('/api/jobs', {cache: 'no-store'})).json()
