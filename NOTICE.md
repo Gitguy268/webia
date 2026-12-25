@@ -9,6 +9,7 @@ Webia is MIT licensed (see `LICENSE`). It ships the following third-party code, 
 | [omni.cpp](https://github.com/Gitguy268/omni.cpp) | web build of 0.1.1 (commit c092075; `sh scripts/build-web.sh` in omni.cpp) | MIT | `webia/vendor/omni/` (its bundled licences in `licenses/`) | the other GGUF engine (Engine › omni.cpp): chat, pictures in, speech to text, text to speech; a CPU build and a WebGPU build |
 | [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | 1.22.0-dev.20250409-89f8206ba4 | MIT | `webia/vendor/ai/ort*` | runs SD-Turbo and MusicGen |
 | [transformers.js](https://github.com/huggingface/transformers.js) | 3.8.1, bundled with esbuild | Apache-2.0 | `webia/vendor/ai/transformers.js` | MusicGen pipeline and tokenizer |
+| [Music-M.rs](https://github.com/Gitguy268/Music-M.rs) | web build of 0.1.0 (`tools/build_web.sh` in Music-M.rs) | Apache-2.0 | `webia/vendor/music-m/` (its `LICENSE` and `NOTICE` there) | runs Magenta RealTime 3: the transformer on WebGPU, the SpectroStream codec and MusicCoCa in WebAssembly |
 | [Karume](https://github.com/hdae/karume) | `@karume/models` 0.24.0 (JSR), bundled with esbuild | MIT | `webia/vendor/karume/` | WebGPU runtime for the Wan2.2 video model |
 
 One local change: in `webia/vendor/wllama/wllama.js` the worker thread pool is created with `2 * threads + 4` workers instead of `threads`, so the extra threads that llama.cpp's image and audio encoders start always find a worker (otherwise the request hangs). Re-apply it after updating wllama.
@@ -51,6 +52,7 @@ Models are not part of Webia and are downloaded by the person using it, from the
 | Qwen3-TTS 1.7B Base (ggml-org GGUF) | Apache-2.0 |
 | SD-Turbo (schmuell/sd-turbo-ort-web) | Stability AI non-commercial research licence |
 | MusicGen small (Xenova ONNX) | CC-BY-NC-4.0, non-commercial |
+| Magenta RealTime 3, q4 and q8 (Lucasgitguy-co/Music-M.rs, converted from google/magenta-realtime-3) | CC-BY-4.0 and Google's terms of use (no infringing outputs; Google claims no rights in outputs) |
 | Wan2.2 TI2V 5B (hdae/karume-wan2.2, with hdae/karume-umt5-xxl) | Apache-2.0 |
 
 The logo and icon in `webia/img/` are original to this project and MIT licensed with it.

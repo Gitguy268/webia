@@ -49,5 +49,7 @@ test('compatible engines and memory budgets follow the actual device and model s
   assert.equal(configuration(device, chat, 'chat', native).engine, 'mistralrs')
   assert.equal(configuration(device, chat, 'vision', native).engine, 'wllama')
   assert.match(configuration(device, {...chat, engine: 'karume'}, 'video', {backend: 'cpu'}).warning, /WebGPU/)
+  assert.equal(configuration(device, {...chat, engine: 'musicgen'}, 'music', {}).backend, 'cpu')
+  assert.equal(configuration(device, {...chat, engine: 'music-m', needsGpu: true}, 'music', {}).backend, 'webgpu')
   assert.match(configuration({...device, threads: false}, chat, 'hear', {}).warning, /isolation/)
 })

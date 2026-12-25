@@ -57,7 +57,7 @@ export function configuration(device, model, task, {backend, runner, native}) {
     (model.store?.kind === 'stick' || (native === 'strata' && model.store?.kind !== 'laptop'))
   const engine = local ? native : gguf ? omni ? 'omni' : 'wllama' : model.engine
   const gpu = device.webgpu && backend !== 'cpu' && (!gguf || modernWasm(device)) &&
-    (backend === 'webgpu' || (task !== 'music' && (!gguf || device.browser !== 'Firefox')))
+    (backend === 'webgpu' || ((task !== 'music' || model.needsGpu) && (!gguf || device.browser !== 'Firefox')))
   const memory = device.memory
   const context = memory <= 2 ? 1024 : memory <= 4 || size > 3e9 ? 2048 : 4096
   const threads = device.threads ? Math.max(1, Math.min(8, device.cores - 1)) : 1

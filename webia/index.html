@@ -125,8 +125,13 @@
           </label>
           <label class="backend">Voice <select id="voice"><option value="">Model default</option></select></label>
           <label class="backend">Video length <select id="length"></select></label>
+          <label class="backend">Music part <select id="magenta-part"><option value="">Any</option><option value="bass">bass</option><option value="drums">drums</option><option value="other">other</option><option value="bass+drums">bass+drums</option><option value="bass+other">bass+other</option><option value="drums+other">drums+other</option><option value="bass+drums+other">bass+drums+other</option></select></label>
+          <label class="backend">Music length <select id="magenta-seconds"><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="60">60 s</option></select></label>
+          <label class="backend">Follow the description <input type="range" id="magenta-style" min="0" max="4" step="0.1"></label>
+          <label class="backend">Follow the track <input type="range" id="magenta-audio" min="0" max="4" step="0.1"></label>
+          <label class="backend">Follow the part <input type="range" id="magenta-role" min="0" max="8" step="0.1"></label>
         </div>
-        <p class="hint">Voice choices appear after the speech model loads. Native chat uses drive models. Strata uses its own models.</p>
+        <p class="hint">Voice choices appear after the speech model loads. Native chat uses drive models. Strata uses its own models. The music settings are for Magenta RealTime.</p>
       </details>
       <h3>Where models are kept</h3>
       <div id="places" class="places"></div>

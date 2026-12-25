@@ -5,6 +5,7 @@
 First version.
 
 - One conversation with reviewable dictation, transcription, read-aloud and inline image, music and video tools. Model search and link lookup are separate from chat.
+- Music: Magenta RealTime 3 through Music-M.rs (WebGPU and WebAssembly). Choose Make music, add a track with the paper clip and it plays a part along with it. Part, length and guidance are in Advanced settings.
 - Automatic device settings and per-task model selection with manual overrides in Models.
 - Open GGUF files in place or save a validated copy to a drive.
 - Models run in the browser tab: llama.cpp through wllama 3.13, SD-Turbo and MusicGen on ONNX Runtime Web, Wan2.2 on Karume. WebGPU or CPU.
