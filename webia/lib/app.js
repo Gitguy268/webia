@@ -256,7 +256,7 @@ function pickModel(model, role = model.kind) {
 function summary(model) {
   const c = config(model)
   const loaded = llm.loaded()
-  const label = {wllama: 'llama.cpp', omni: 'omni.cpp', sdturbo: 'SD-Turbo', musicgen: 'MusicGen', 'music-m': 'Music-M.rs', karume: 'Karume'}[c.engine] ?? c.engine
+  const label = {wllama: 'llama.cpp', omni: 'omni.cpp', sdturbo: 'SD-Turbo', musicgen: 'MusicGen', 'music-m': 'Music-M.rs', zonos3: 'ZONOS3-Mini', karume: 'Karume'}[c.engine] ?? c.engine
   const active = loaded?.key === keyOf(model) && state.loadedBackend === c.backend
   if (active && llm === native && loaded.info.engine === c.engine) return loaded.backend
   if (active && llm === omni && c.engine === 'omni') return loaded.backend
@@ -384,6 +384,9 @@ function wire() {
       prefs.set('magenta', state.magenta)
     }
   }
+  // Off by default: cloning from the raw sample scored as well or better (LvW-Clone card).
+  $('#clean-sample').checked = prefs.get('cleanSample', false)
+  $('#clean-sample').onchange = e => prefs.set('cleanSample', e.target.checked)
   for (const key of ['backend', 'runner', 'native', 'voice']) {
     $('#' + key).onchange = e => {
       state[key] = e.target.value
@@ -623,6 +626,11 @@ async function execute(role, text, attachment, {dictate = false, read = false} =
       const file = await generate(model, role, prompt, say, signal, attachment)
       signal.throwIfAborted()
       showMedia(file, role, prompt, reply, tools)
+    } else if (model.engine === 'zonos3') {
+      const {wav, cleaned} = await speakClone(model, text, attachment, say, signal)
+      signal.throwIfAborted()
+      showMedia(wav, role, text, reply, tools)
+      if (cleaned) tools.append(el('a', {href: URL.createObjectURL(cleaned), download: 'webia-cleaned-sample.wav', text: 'Cleaned sample'}))
     } else {
       await ensureLoaded(model, role, say, signal)
       if (role === 'hear') {
@@ -642,7 +650,7 @@ async function execute(role, text, attachment, {dictate = false, read = false} =
         say('Speaking')
         const voices = llm.voices()
         const voice = voices.includes(state.voice) ? state.voice : ''
-        $('#voice').replaceChildren(el('option', {value: '', text: 'Model default'}), ...voices.map(v => el('option', {value: v, text: v, selected: v === voice})))
+        listVoices(voices.map(v => ({id: v, name: v})))
         if (attachment && llm === omni) throw new Error('Voice samples require llama.cpp in Advanced settings.')
         const reference = attachment ? encodeWav(await toSamples(attachment.data, 24000), 24000).buffer : undefined
         const file = await llm.speak({text, voice: voice || voices[0], reference, signal})
@@ -753,6 +761,23 @@ async function releaseMedia(keep) {
     held.delete(name)
     await (await import(`./engines/${name}.js`)).release()
   }
+}
+
+function listVoices(voices) {
+  $('#voice').replaceChildren(el('option', {value: '', text: 'Model default'}), ...voices.map(v => el('option', {value: v.id, text: v.name, selected: v.id === state.voice})))
+}
+
+/** LvW-Clone: speak in the voice of the attached sample, or in one of ZONOS3-Mini's own voices. */
+async function speakClone(model, text, sample, onStatus, signal) {
+  await llm.unload()
+  await releaseMedia()
+  signal.throwIfAborted()
+  // shortcut: the vendored engine can't be stopped, so it stays in memory until the page reloads; fix when upstream can.
+  const clone = await import('./engines/zonos3.js')
+  const reference = sample ? await toSamples(sample.data, 16000) : null
+  const result = await clone.speak({model, store: model.store, text, reference, voice: state.voice, cleanFirst: prefs.get('cleanSample', false), signal, onStatus})
+  listVoices(clone.voices())
+  return result
 }
 
 async function generate(model, role, prompt, onStatus, signal, track) {

@@ -5,6 +5,7 @@
 First version.
 
 - One conversation with reviewable dictation, transcription, read-aloud and inline image, music and video tools. Model search and link lookup are separate from chat.
+- Speak: LvW-Clone, voice copying with ZONOS3-Mini on WebGPU (43 languages) and an optional cleaner for noisy samples (Advanced settings, off by default). Its ZONOS3 files are kept on the stick, or streamed from Hugging Face and cached elsewhere.
 - Music: Magenta RealTime 3 through Music-M.rs (WebGPU and WebAssembly). Choose Make music, add a track with the paper clip and it plays a part along with it. Part, length and guidance are in Advanced settings.
 - Automatic device settings and per-task model selection with manual overrides in Models.
 - Open GGUF files in place or save a validated copy to a drive.
