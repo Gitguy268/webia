@@ -80,6 +80,8 @@ const state = {
   attachment: null, // {kind: 'image'|'audio', name, data: ArrayBuffer, url}
   running: null, // AbortController of the current answer
   videoFrames: prefs.get('videoFrames', 5),
+  // Magenta RealTime: part, length and the three guidance strengths.
+  magenta: {role: '', seconds: 10, style: 1.4, audio: 0.6, roleCfg: 3.6, ...prefs.get('magenta', {})},
   download: null, // AbortController of the current download
 }
 
@@ -257,7 +259,7 @@ function pickModel(model, role = model.kind) {
 function summary(model) {
   const c = config(model)
   const loaded = llm.loaded()
-  const label = {wllama: 'llama.cpp', omni: 'omni.cpp', sdturbo: 'SD-Turbo', musicgen: 'MusicGen', karume: 'Karume'}[c.engine] ?? c.engine
+  const label = {wllama: 'llama.cpp', omni: 'omni.cpp', sdturbo: 'SD-Turbo', musicgen: 'MusicGen', 'music-m': 'Music-M.rs', zonos3: 'ZONOS3-Mini', karume: 'Karume'}[c.engine] ?? c.engine
   const active = loaded?.key === keyOf(model) && state.loadedBackend === c.backend
   if (active && llm === native && loaded.info.engine === c.engine) return loaded.backend
   if (active && llm === omni && c.engine === 'omni') return loaded.backend
@@ -377,6 +379,17 @@ function wire() {
     state.videoFrames = Number(e.target.value)
     prefs.set('videoFrames', state.videoFrames)
   }
+  for (const [id, key] of [['part', 'role'], ['seconds', 'seconds'], ['style', 'style'], ['audio', 'audio'], ['role', 'roleCfg']]) {
+    const input = $('#magenta-' + id)
+    input.value = state.magenta[key]
+    input.onchange = () => {
+      state.magenta[key] = key === 'role' ? input.value : Number(input.value)
+      prefs.set('magenta', state.magenta)
+    }
+  }
+  // Off by default: cloning from the raw sample scored as well or better (LvW-Clone card).
+  $('#clean-sample').checked = prefs.get('cleanSample', false)
+  $('#clean-sample').onchange = e => prefs.set('cleanSample', e.target.checked)
   for (const key of ['backend', 'runner', 'native', 'voice']) {
     $('#' + key).onchange = e => {
       state[key] = e.target.value
@@ -421,10 +434,13 @@ function draft(text) {
   $('#q').focus()
 }
 
+/** Magenta RealTime can play along with an attached track. */
+const playsAlong = tool => tool === 'music' && currentModel('music')?.engine === 'music-m'
+
 function selectTool(tool) {
   $('#tool').value = tool
   $('#q').placeholder = prompts[tool]
-  if (state.attachment && !(state.attachment.kind === 'image' ? tool === 'chat' : ['hear', 'speak'].includes(tool))) clearAttachment()
+  if (state.attachment && !(state.attachment.kind === 'image' ? tool === 'chat' : ['hear', 'speak'].includes(tool) || playsAlong(tool))) clearAttachment()
   renderStatus()
   $('#q').focus()
 }
@@ -442,6 +458,7 @@ async function submit() {
   if (role === 'hear' && !state.attachment) return $('#attach-file').click()
   if (!text && !state.attachment) return
   if (role === 'speak' && !text) return
+  if (role === 'music' && !text && !playsAlong(role)) return
   if (!currentModel(role)) {
     renderStatus()
     toast(`Choose a compatible ${KIND_NAMES[role]} model to continue. Your draft is still here.`, null)
@@ -463,7 +480,7 @@ async function attach(file) {
   if (history !== state.history) return
   clearAttachment()
   state.attachment = {kind, name: file.name, data, file, url: URL.createObjectURL(file)}
-  selectTool(kind === 'image' ? 'chat' : task() === 'speak' ? 'speak' : 'hear')
+  selectTool(kind === 'image' ? 'chat' : task() === 'speak' || playsAlong(task()) ? task() : 'hear')
   const box = $('#attachment')
   box.replaceChildren(
     kind === 'image' ? el('img', {src: state.attachment.url, alt: ''}) : el('span', {text: '♪'}),
@@ -595,7 +612,8 @@ async function execute(role, text, attachment, {dictate = false, read = false} =
     const mine = addMessage('user', 'You')
     if (role === 'vision') mine.body.before(el('img', {class: 'thumb', src: URL.createObjectURL(attachment.file), alt: attachment.name}))
     if (role === 'hear') mine.body.append(el('audio', {controls: true, src: URL.createObjectURL(attachment.file)}))
-    else mine.body.textContent = prompt
+    else mine.body.textContent = prompt || 'Play along'
+    if (role === 'music' && attachment) mine.body.append(el('audio', {controls: true, src: URL.createObjectURL(attachment.file)}))
   }
   const reply = addMessage('assistant', dictate ? 'Dictation' : model.name)
   const working = el('span', {class: 'working', text: 'Starting'})
@@ -627,9 +645,14 @@ async function execute(role, text, attachment, {dictate = false, read = false} =
       reply.body.replaceChildren(...citedParts(answer, hits).map(p => typeof p === 'string' ? p :
         el('a', {text: p.text, title: p.hit.title, href: p.hit.url, rel: 'noreferrer', target: '_blank'})))
     } else if (['image', 'music', 'video'].includes(role)) {
-      const file = await generate(model, role, prompt, say, signal)
+      const file = await generate(model, role, prompt, say, signal, attachment)
       signal.throwIfAborted()
       showMedia(file, role, prompt, reply, tools)
+    } else if (model.engine === 'zonos3') {
+      const {wav, cleaned} = await speakClone(model, text, attachment, say, signal)
+      signal.throwIfAborted()
+      showMedia(wav, role, text, reply, tools)
+      if (cleaned) tools.append(el('a', {href: URL.createObjectURL(cleaned), download: 'webia-cleaned-sample.wav', text: 'Cleaned sample'}))
     } else {
       await ensureLoaded(model, role, say, signal)
       if (role === 'hear') {
@@ -649,7 +672,7 @@ async function execute(role, text, attachment, {dictate = false, read = false} =
         say('Speaking')
         const voices = llm.voices()
         const voice = voices.includes(state.voice) ? state.voice : ''
-        $('#voice').replaceChildren(el('option', {value: '', text: 'Model default'}), ...voices.map(v => el('option', {value: v, text: v, selected: v === voice})))
+        listVoices(voices.map(v => ({id: v, name: v})))
         if (attachment && llm === omni) throw new Error('Voice samples require llama.cpp in Advanced settings.')
         const reference = attachment ? encodeWav(await toSamples(attachment.data, 24000), 24000).buffer : undefined
         const file = await llm.speak({text, voice: voice || voices[0], reference, signal})
@@ -751,20 +774,52 @@ async function record() {
 }
 
 /** Let picture and music models go before a llama.cpp model needs the memory. */
-async function releaseMedia() {
-  if (!state.usedImage) return
-  state.usedImage = false
-  await (await import('./engines/image.js')).release()
+// Engines that keep their model in memory after an answer.
+const held = new Set()
+
+async function releaseMedia(keep) {
+  for (const name of [...held]) {
+    if (name === keep) continue
+    held.delete(name)
+    await (await import(`./engines/${name}.js`)).release()
+  }
 }
 
-async function generate(model, role, prompt, onStatus, signal) {
+function listVoices(voices) {
+  $('#voice').replaceChildren(el('option', {value: '', text: 'Model default'}), ...voices.map(v => el('option', {value: v.id, text: v.name, selected: v.id === state.voice})))
+}
+
+/** LvW-Clone: speak in the voice of the attached sample, or in one of ZONOS3-Mini's own voices. */
+async function speakClone(model, text, sample, onStatus, signal) {
+  await llm.unload()
+  await releaseMedia()
+  signal.throwIfAborted()
+  // shortcut: the vendored engine can't be stopped, so it stays in memory until the page reloads; fix when upstream can.
+  const clone = await import('./engines/zonos3.js')
+  const reference = sample ? await toSamples(sample.data, 16000) : null
+  const result = await clone.speak({model, store: model.store, text, reference, voice: state.voice, cleanFirst: prefs.get('cleanSample', false), signal, onStatus})
+  listVoices(clone.voices())
+  return result
+}
+
+async function generate(model, role, prompt, onStatus, signal, track) {
   await llm.unload()
   const options = {model, prompt, backend: config(model, role).backend, device: state.device, signal, onStatus}
   if (role === 'image') {
     const {generateImage} = await import('./engines/image.js')
-    state.usedImage = true
+    await releaseMedia('image')
+    held.add('image')
     return generateImage(options)
   }
+  if (model.engine === 'music-m') {
+    const {generateMagenta} = await import('./engines/magenta.js')
+    await releaseMedia('magenta')
+    signal.throwIfAborted()
+    held.add('magenta')
+    const {role: part, seconds, style, audio, roleCfg} = state.magenta
+    return generateMagenta({model, prompt, seconds, track: track?.data, role: part, guidance: {style, audio, role: roleCfg}, signal, onStatus})
+  }
+  if (track) throw new Error('Playing along with a track needs Magenta RealTime. Choose it in Models.')
   await releaseMedia()
   signal.throwIfAborted()
   if (role === 'music') {

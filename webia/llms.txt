@@ -6,4 +6,4 @@
 - [USB setup](setup.html): format a stick, copy Webia, double-click the start file
 - [Source](https://github.com/Gitguy268/webia): README, licences and the small USB file server
 
-Models run with llama.cpp (wllama), ONNX Runtime Web and Karume, on WebGPU or the CPU. Models are downloaded by the user and keep their own licences; SD-Turbo and MusicGen are non-commercial.
+Models run with llama.cpp (wllama), ONNX Runtime Web, Karume and Music-M.rs (Magenta RealTime 3, which can also play along with a track you add), on WebGPU or the CPU. Models are downloaded by the user and keep their own licences; SD-Turbo and MusicGen are non-commercial.

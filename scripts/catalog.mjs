@@ -3,6 +3,10 @@
 // Run with `node scripts/catalog.mjs` when the list below changes.
 import {writeFile} from 'node:fs/promises'
 
+// Magenta RealTime 3 (Music-M.rs): the codec and the text part of MusicCoCa, shared by both sizes.
+const MUSIC_M_SHARED = ['spectrostream/codec.safetensors', 'musiccoca/spm.model', 'musiccoca/text_encoder.tflite',
+  'musiccoca/pretrained_vector_quantizer.tflite', 'musiccoca/mapper.tflite']
+
 const LIST = [
   {id: 'smollm2-135m', kind: 'chat', name: 'SmolLM2 135M', engine: 'gguf', repo: 'bartowski/SmolLM2-135M-Instruct-GGUF',
     files: ['SmolLM2-135M-Instruct-Q4_K_M.gguf'], licence: 'Apache-2.0',
@@ -32,6 +36,14 @@ const LIST = [
       'onnx/text_encoder_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx', 'onnx/encodec_decode.onnx'],
     licence: 'CC-BY-NC-4.0 (non-commercial only)', default: true,
     does: 'Makes a short piece of instrumental music from a description.'},
+  {id: 'music-m-q4', kind: 'music', name: 'Magenta RealTime 3 (q4)', engine: 'music-m', quant: 'q4', repo: 'Lucasgitguy-co/Music-M.rs',
+    files: ['q4/config.json', 'q4/model-00001-of-00003.safetensors', 'q4/model-00002-of-00003.safetensors', 'q4/model-00003-of-00003.safetensors', ...MUSIC_M_SHARED],
+    licence: "CC-BY-4.0 and Google's terms of use", needsGpu: true,
+    does: "Google's live music model. Describe music, or add a track and pick a part, and it plays along. Needs WebGPU."},
+  {id: 'music-m-q8', kind: 'music', name: 'Magenta RealTime 3 (q8)', engine: 'music-m', quant: 'q8', repo: 'Lucasgitguy-co/Music-M.rs',
+    files: ['q8/config.json', ...[1, 2, 3, 4, 5, 6].map((i) => `q8/model-0000${i}-of-00006.safetensors`), ...MUSIC_M_SHARED],
+    licence: "CC-BY-4.0 and Google's terms of use", needsGpu: true,
+    does: 'The same, a bit closer to the original and slower. For a stick with room to spare.'},
 ]
 
 // Video: Wan2.2 TI2V 5B for the Karume WebGPU runtime. Its karume.json lists every part with size
@@ -62,6 +74,35 @@ async function karume() {
     files: list, size: list.reduce((a, f) => a + f.size, 0)}
 }
 
+// LvW-Clone: our cleaner GGUF plus the parts of ZONOS3-Mini's web export that speaker-embedding cloning reads.
+// The ZONOS3 files are `streamed`: the stick keeps a copy; other places let the engine fetch them from Hugging Face.
+const CLONE = {repo: 'Lucasgitguy-co/LvW-Clone-GGUF', cleaner: 'lvw-clone-cleaner-f16.gguf', zonos: 'Zyphra/ZONOS3-Mini',
+  zonosDirs: ['web/backbone/', 'web/zac/', 'web/spk/', 'web/voices/', 'web/laci/', 'web/companions/']}
+async function lvwClone() {
+  const pin = async (repo) => {
+    const info = await (await fetch(`https://huggingface.co/api/models/${repo}?blobs=true`)).json()
+    return {commit: info.sha, siblings: info.siblings}
+  }
+  const ours = await pin(CLONE.repo)
+  const z = await pin(CLONE.zonos)
+  const {createHash} = await import('node:crypto')
+  const files = []
+  const add = async (repo, commit, s, local, streamed) => {
+    const url = `https://huggingface.co/${repo}/resolve/${commit}/${s.rfilename.split('/').map(encodeURIComponent).join('/')}`
+    let sha256 = s.lfs?.sha256
+    if (!sha256) sha256 = createHash('sha256').update(Buffer.from(await (await fetch(url)).arrayBuffer())).digest('hex')
+    files.push({path: local, size: s.size, sha256, url, ...(streamed && {streamed: true})})
+  }
+  const cleaner = ours.siblings.find((s) => s.rfilename === CLONE.cleaner)
+  if (!cleaner) throw new Error(`${CLONE.repo}: no ${CLONE.cleaner}`)
+  await add(CLONE.repo, ours.commit, cleaner, `cleaner/${CLONE.cleaner}`, false)
+  for (const s of z.siblings.filter((x) => CLONE.zonosDirs.some((d) => x.rfilename.startsWith(d)))) await add(CLONE.zonos, z.commit, s, s.rfilename, true)
+  return {id: 'lvw-clone', kind: 'speak', name: 'LvW-Clone (ZONOS3-Mini)', engine: 'zonos3', repo: CLONE.repo, host: 'hf',
+    commit: ours.commit, zonosCommit: z.commit, licence: 'Apache-2.0', needsGpu: true,
+    does: 'Speaks in the voice of a short recording you add, in 43 languages. An optional cleaner can tidy a noisy sample first. Needs WebGPU.',
+    files, size: files.reduce((a, f) => a + f.size, 0)}
+}
+
 const out = []
 for (const item of LIST) {
   const r = await fetch(`https://huggingface.co/api/models/${item.repo}?blobs=true`)
@@ -75,6 +116,7 @@ for (const item of LIST) {
   out.push({...item, host: 'hf', commit: info.sha, files, size: files.reduce((a, f) => a + f.size, 0)})
 }
 
+out.push(await lvwClone())
 out.push(await karume())
 
 const body = `// Written by scripts/catalog.mjs: the ready-to-download models, pinned to a

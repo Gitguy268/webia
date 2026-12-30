@@ -22,9 +22,9 @@ Webia is a simpler take on my [LvW-harness](https://github.com/Gitguy268/LvW-har
 |---|---|---|
 | Chat | Ask anything, and add a picture to ask about it | llama.cpp (wllama), or [omni.cpp](https://github.com/Gitguy268/omni.cpp) |
 | Transcribe | Dictate a draft or attach audio for a transcript | llama.cpp audio models |
-| Speak | Type text and hear it read out, in a built-in voice or one copied from a short recording | llama.cpp voice models |
+| Speak | Type text and hear it read out, in a built-in voice or one copied from a short recording | llama.cpp voice models, ZONOS3-Mini (WebGPU) |
 | Image | Describe a picture and get a 512 × 512 image | SD-Turbo on ONNX Runtime Web (WebGPU) |
-| Music | Describe music and get a 10 second clip | MusicGen on transformers.js |
+| Music | Describe music and get a clip; with Magenta RealTime, add a track and it plays a part along with it | MusicGen on transformers.js, or Google's Magenta RealTime 3 through [Music-M.rs](https://github.com/Gitguy268/Music-M.rs) (WebGPU) |
 | Video | Describe a scene and get a short 1280 × 704 clip, very slowly (experimental) | Wan2.2 5B on Karume (WebGPU) |
 
 Under **Models → Advanced settings**, choose the GGUF engine for chat, transcription and speech. Options include llama.cpp through wllama (the default) or omni.cpp's WebAssembly build. Both stay in the tab. omni uses its WebGPU build when the browser has a GPU, memory64 and JSPI (recent Chrome), and its CPU build otherwise. A model folder can ask for omni with `"engine": "omni"` in its `webia.json`. omni doesn't take audio inside a chat or copy a voice from a recording; those need llama.cpp.
@@ -90,8 +90,11 @@ The ready-to-download list is pinned to a commit, with each file's size and SHA-
 | Qwen3-ASR 0.6B | speech to text | 1.02 GB | Apache-2.0 |
 | LFM3-Omni 2B | text to speech, also chat | 1.61 GB | LFM Open License v1.0 |
 | Qwen3-TTS 1.7B Base | text to speech in a copied voice | 1.48 GB | Apache-2.0 |
+| LvW-Clone (ZONOS3-Mini) | text to speech in a copied voice, 43 languages, WebGPU | 0.99 GB | Apache-2.0 |
 | SD-Turbo | pictures | 2.52 GB | Stability AI non-commercial |
 | MusicGen small | music | 659 MB | CC-BY-NC-4.0 |
+| Magenta RealTime 3 (q4), from Music-M.rs | music, plays along with a track | 2.10 GB | CC-BY-4.0 and Google's terms of use |
+| Magenta RealTime 3 (q8), from Music-M.rs | the same, closer to the original | 3.17 GB | CC-BY-4.0 and Google's terms of use |
 | Wan2.2 TI2V 5B (Karume) | video, experimental | 13.0 GB | Apache-2.0 |
 
 Any other llama.cpp GGUF model can be added from a link. Models over about 2 GB need the modern WebAssembly build (64-bit memory), which current Chrome, Edge, Safari and Firefox have; older browsers get a 32-bit build and Webia marks big files as too big there.
@@ -162,9 +165,13 @@ On a MacBook Air M4 (16 GB), 2026-11-26 to 29. These used Playwright 1.65.1 and 
 | Qwen3-ASR on a spoken English sentence | word for word, with "Webia" heard as "Weeby" |
 | LFM3-Omni speaking a sentence, then Qwen3-ASR on its output | transcribed back exactly |
 | Qwen3-TTS with a reference recording, then Qwen3-ASR on its output | spoke the sentence (heard back with "Webia" as "Wavia") |
+| LvW-Clone with a noisy reference, cleaner off and on, from the stick and from browser storage, Chromium WebGPU | speaks in the copied voice; the cleaned sample can be saved |
 | Switching chat, image, chat, music, chat in one page | each answers |
 | SD-Turbo, 512 × 512, Chromium WebGPU | about 20 s with loading, recognisable pictures |
 | MusicGen small, 10 s | 30 s to make, tonal (notes C, F, G), not noise |
+| Magenta RealTime 3 (q4), 10 s from "funky bass and drums", read from the stick, Chromium WebGPU (`tests/e2e/magenta.mjs`) | 23 s with loading; MusicCoCa similarity to the prompt 0.386, the same as the native q8 build |
+| Magenta RealTime 3 (q4), bass part along with a 10 s track | 23 s, the track mixed in, no clipping |
+| Magenta RealTime 3 (q4) hosted by a plain web server: downloaded from Hugging Face into the browser's storage, then the same two runs | download and check 61 s; 22 s and 23 s, the same music as from the stick |
 | Hosted with a plain server, model in browser storage, Chromium | answers, threads on after the service worker reload |
 | Picked stick folder, Firefox (CPU, 8 threads) and WebKit (WebGPU) | answers |
 | Kit zip unpacked onto an exFAT disk image, started with `start.command`, model downloaded onto it | answers; a second stick takes the next port |
@@ -178,6 +185,7 @@ On a MacBook Air M4 (16 GB), 2026-11-26 to 29. These used Playwright 1.65.1 and 
 
 | Not tested | Why |
 |---|---|
+| Magenta RealTime 3 in Firefox and Safari | only Chromium was driven |
 | Windows and Linux start files, on real machines | no Windows or Linux computer here; the programs build and the scripts parse |
 | A real USB stick on another computer | only an exFAT disk image on this Mac |
 | Video longer than 5 frames | not run; the times in the menu are estimates |
@@ -209,6 +217,8 @@ Webia gives Karume the model as a local directory: byte ranges read from the sti
 | `webia/lib/engines/omni.js` | omni.cpp's worker (`webia/vendor/omni/`), with the same calls as `llm.js` |
 | `webia/lib/engines/image.js`, `clip.js` | SD-Turbo: CLIP tokenizer, text encoder, one UNet step at sigma 14.6146, VAE decoder |
 | `webia/lib/engines/music.js` | MusicGen through transformers.js, fed from the model folder instead of the network |
+| `webia/lib/engines/zonos3.js` | LvW-Clone: the optional cleaner (audio.cpp WebAssembly on WebGPU), then ZONOS3-Mini's web engine in speaker-embedding mode |
+| `webia/lib/engines/magenta.js` | Magenta RealTime 3 through the Music-M.rs WebAssembly build: one GPU worker and two decoder workers, fed from the model folder |
 | `webia/lib/engines/native.js` | the native engines through `webia-serve` (`/api/engines`, `/engine/v1/`), with the same chat call as `llm.js` |
 | `webia/lib/engines/video.js` | Wan2.2 through Karume, read as a local directory (byte ranges from the stick), turned into a WebM or MP4 |
 | `webia/lib/links.js` | reads Hugging Face, ModelScope, GitHub and GitLab links, groups quants and split files, pairs `mmproj` |
