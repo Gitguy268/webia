@@ -31,6 +31,12 @@ Under **Models → Advanced settings**, choose the GGUF engine for chat, transcr
 
 A third choice, Native (stick), runs Chat in a program next to the browser instead of in the tab, for models that are too big for a tab. See [Native engines](#native-engines).
 
+### Search with LvW-Answer
+
+Start [Retrofind](https://github.com/Gitguy268/retrofind) on port 8898 and run Webia from the stick. Put a LvW-Answer GGUF in `models/`, keeping the filename prefix `LvW-Answer`. Choose Web search via Retrofind in Tools for each question. Only this tool sends the question to Retrofind and its search engines. Hosted copies cannot use this local route.
+
+Webia shows up to five results. The model reads their titles and snippets in the tab with wllama. Numbered links open the sources. Check them before relying on an answer. Missing evidence or malformed citations display “Not in these results”.
+
 ### One conversation
 
 Type a message or attach a picture. Press the microphone to dictate, press again to stop, then review the draft before sending it. Attach audio for a transcript and choose **Use in chat** to edit it. **Read aloud** speaks an answer. To supply a voice sample for a compatible model, choose **Speak** before attaching the audio.

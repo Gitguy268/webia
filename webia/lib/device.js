@@ -42,6 +42,7 @@ export async function detect() {
 export const modernWasm = (d) => d.memory64 && d.jspi
 
 export function tasks(model) {
+  if (model.files?.some(f => /lvw[-_ ]answer.*\.gguf$/i.test(f.path))) return ['answer']
   const kind = model.kind ?? 'chat'
   if (model.engine === 'gguf' && /lfm3[- ]omni/i.test(model.name)) {
     return model.files.some(f => /mmproj/i.test(f.path)) ? ['chat', 'hear', 'speak'] : ['chat']
@@ -52,7 +53,7 @@ export function tasks(model) {
 export function configuration(device, model, task, {backend, runner, native}) {
   const size = model.files.reduce((sum, f) => sum + (f.size || 0), 0)
   const gguf = ['gguf', 'omni'].includes(model.engine ?? 'gguf')
-  const omni = model.engine === 'omni' || runner === 'omni'
+  const omni = task !== 'answer' && (model.engine === 'omni' || runner === 'omni')
   const local = task === 'chat' && gguf && model.engine !== 'omni' && runner === 'native' &&
     (model.store?.kind === 'stick' || (native === 'strata' && model.store?.kind !== 'laptop'))
   const engine = local ? native : gguf ? omni ? 'omni' : 'wllama' : model.engine

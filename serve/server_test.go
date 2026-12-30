@@ -202,3 +202,21 @@ func TestKitZip(t *testing.T) {
 		t.Fatalf("kit contents: %v", names)
 	}
 }
+
+func TestRetrofindRequiresLocalPost(t *testing.T) {
+	s, _ := newTestServer(t)
+	for _, c := range []struct {
+		method, body, origin string
+		want                 int
+	}{
+		{"GET", "", "", 405},
+		{"POST", "q", "https://example.com", 403},
+		{"POST", " ", "", 400},
+		{"POST", strings.Repeat("a", 401), "", 400},
+	} {
+		w := do(s, c.method, "/api/retrofind", strings.NewReader(c.body), map[string]string{"Origin": c.origin})
+		if w.Code != c.want {
+			t.Errorf("%s %s: got %d want %d", c.method, c.origin, w.Code, c.want)
+		}
+	}
+}

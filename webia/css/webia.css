@@ -250,3 +250,7 @@ summary { cursor: pointer; font-weight: 500; }
 .status .link:hover { text-decoration: underline; background: none; }
 .msg video { width: min(100%, 640px); display: block; margin-top: 4px; border-radius: 10px; background: #000; }
 .msg { scroll-margin-bottom: 170px; }
+
+.search-answer { background: var(--accent-soft); padding: 1rem; border-radius: var(--radius); }
+.sources { padding-left: 1.5rem; }
+.sources p { margin: 0 0 1rem; color: var(--muted); font-size: .92rem; }
